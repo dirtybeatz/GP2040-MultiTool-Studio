@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>GP2040-CE Combo-Doktor &amp; Timing-Sweep</title>
+  <script src="./macro-validator.js"></script>
+  <style>
+    :root {
+      --bg: #0d1017;
+      --bg-elev: #151a24;
+      --bg-elev-2: #1c2331;
+      --bg-hover: #232c3d;
+      --border: #283246;
+      --border-strong: #374561;
+      --text: #e6ebf5;
+      --text-muted: #93a0b8;
+      --text-dim: #6c7890;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.16);
+      --ok: #2ecc71;
+      --ok-soft: rgba(46, 204, 113, 0.15);
+      --warn: #f5a623;
+      --warn-soft: rgba(245, 166, 35, 0.16);
+      --err: #ff5c6c;
+      --err-soft: rgba(255, 92, 108, 0.18);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.16);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    html[data-theme="light"] {
+      --bg: #f3f5f9;
+      --bg-elev: #ffffff;
+      --bg-elev-2: #eef1f6;
+      --bg-hover: #e4e9f2;
+      --border: #d5dce8;
+      --border-strong: #b8c4d8;
+      --text: #151b26;
+      --text-muted: #4b566b;
+      --text-dim: #6f7c94;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --err: #dc2626;
+      --err-soft: rgba(220, 38, 38, 0.12);
+      --teal: #0d9488;
+      --teal-soft: rgba(13, 148, 136, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --cyan: #0284c7;
+      --cyan-soft: rgba(2, 132, 199, 0.12);
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: var(--font-sans); font-size: 13.5px; line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: transparent; border: 1px solid transparent; }
+    code { font-family: var(--font-mono); font-size: 0.92em; background: var(--bg-elev-2); padding: 1px 4px; border-radius: 4px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 16px; background: var(--bg-elev); border-bottom: 1px solid var(--border);
+    }
+    html.in-iframe .topbar { padding: 8px 12px; }
+    html.in-iframe .topbar-brand { display: none; }
+    .topbar-brand { font-weight: 750; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .topbar-brand span { color: var(--accent); }
+    .brand-dot {
+      width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+      background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); font-size: 13px;
+    }
+
+    .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .mono { font-family: var(--font-mono); }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+    html.in-iframe .container { padding: 12px 12px 32px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 31px; padding: 0 11px; border-radius: var(--radius-sm);
+      background: var(--bg-elev-2); border: 1px solid var(--border-strong);
+      font-size: 12.5px; font-weight: 600; white-space: nowrap;
+      transition: background 0.1s, border-color 0.1s, opacity 0.1s;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--accent); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.sm { height: 26px; padding: 0 8px; font-size: 11.8px; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn.ok { background: var(--ok-soft); border-color: rgba(46, 204, 113, 0.5); color: var(--ok); }
+    .btn.ok:hover:not(:disabled) { background: var(--ok); color: #052212; }
+    .btn.warn { background: var(--warn-soft); border-color: rgba(245, 166, 35, 0.5); color: var(--warn); }
+    .btn.danger { background: var(--err-soft); border-color: rgba(255, 92, 108, 0.5); color: var(--err); }
+    .btn.danger:hover:not(:disabled) { background: var(--err); color: #fff; }
+    .btn.purple { background: var(--purple-soft); border-color: rgba(167, 139, 250, 0.5); color: var(--purple); }
+    .btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .input, .select {
+      height: 31px; padding: 0 9px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border-strong);
+      font-size: 12.5px; color: var(--text); outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .input.sm, .select.sm { height: 26px; font-size: 11.8px; padding: 0 7px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 13px 15px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .card.drop-over { border-color: var(--accent); background: var(--accent-soft); }
+    .card-title {
+      margin: 0; font-size: 13.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .sub { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .opts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field label { font-size: 11.2px; font-weight: 650; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .field-hint { font-size: 10.8px; color: var(--text-dim); }
+
+    .check-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 12.4px; cursor: pointer;
+    }
+    .check-row:hover { border-color: var(--border-strong); }
+    .check-row input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+    /* Badges & KPIs */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650;
+      font-family: var(--font-mono); background: var(--bg-elev-2); border: 1px solid var(--border);
+      color: var(--text-muted); white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-soft); border-color: rgba(46, 204, 113, 0.4); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); border-color: rgba(245, 166, 35, 0.45); color: var(--warn); }
+    .badge.err { background: var(--err-soft); border-color: rgba(255, 92, 108, 0.45); color: var(--err); }
+    .badge.accent { background: var(--accent-soft); border-color: rgba(79, 140, 255, 0.45); color: var(--accent); }
+    .badge.teal { background: var(--teal-soft); border-color: rgba(45, 212, 191, 0.45); color: var(--teal); }
+    .badge.purple { background: var(--purple-soft); border-color: rgba(167, 139, 250, 0.45); color: var(--purple); }
+
+    .kpi {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .kpi-lbl { font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); font-weight: 650; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 750; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+
+    /* Mode Tabs */
+    .tabs {
+      display: flex; align-items: center; gap: 6px; padding: 4px;
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: var(--radius); width: fit-content; max-width: 100%; overflow-x: auto;
+    }
+    .tab-btn {
+      height: 34px; padding: 0 15px; border-radius: 7px;
+      font-size: 13px; font-weight: 650; color: var(--text-muted);
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--bg-elev-2); }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .tab-btn.active .badge { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3); color: #fff; }
+
+    .pane { display: none; flex-direction: column; gap: 14px; }
+    .pane.active { display: flex; }
+
+    /* Tables */
+    .table-wrap {
+      overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      max-height: 430px; background: var(--bg);
+    }
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.tbl th, table.tbl td {
+      padding: 6px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle;
+    }
+    table.tbl thead th {
+      position: sticky; top: 0; z-index: 2; background: var(--bg-elev-2);
+      font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
+      white-space: nowrap;
+    }
+    table.tbl tbody tr:last-child td { border-bottom: none; }
+    table.tbl tbody tr.row-changed { background: rgba(45, 212, 191, 0.06); }
+    table.tbl tbody tr.row-removed { background: rgba(255, 92, 108, 0.08); opacity: 0.72; }
+    table.tbl tbody tr.row-sweet { background: rgba(46, 204, 113, 0.14); }
+    table.tbl tbody tr.row-sweet td:first-child { border-left: 3px solid var(--ok); }
+    .num { text-align: right !important; font-family: var(--font-mono); white-space: nowrap; }
+    .diff-old { color: var(--text-dim); text-decoration: line-through; margin-right: 4px; font-size: 11px; }
+    .diff-new { color: var(--teal); font-weight: 700; }
+
+    /* Findings */
+    .finding-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+    .finding {
+      display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--bg); font-size: 12.2px;
+    }
+    .finding.err { border-color: rgba(255, 92, 108, 0.4); background: var(--err-soft); }
+    .finding.warn { border-color: rgba(245, 166, 35, 0.4); background: var(--warn-soft); }
+    .finding.info { border-color: rgba(79, 140, 255, 0.35); background: var(--accent-soft); }
+    .finding.fix { border-color: rgba(45, 212, 191, 0.35); background: var(--teal-soft); }
+
+    /* Timeline */
+    .tl-wrap {
+      overflow-x: auto; padding: 10px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .tl-row { display: flex; align-items: center; gap: 10px; min-width: max-content; }
+    .tl-lbl { width: 64px; font-size: 11px; font-weight: 700; color: var(--text-muted); font-family: var(--font-mono); flex-shrink: 0; }
+    .tl-track { display: flex; align-items: stretch; height: 26px; border-radius: 4px; overflow: hidden; background: var(--bg-elev-2); border: 1px solid var(--border); }
+    .tl-seg {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      font-size: 9.5px; font-family: var(--font-mono); font-weight: 700; color: #fff;
+      overflow: hidden; white-space: nowrap; border-right: 1px solid rgba(0,0,0,0.22);
+      padding: 0 2px;
+    }
+    .tl-seg.hold { background: var(--accent); }
+    .tl-seg.hold.fixed { background: var(--teal); color: #04201c; }
+    .tl-seg.hold.offgrid { background: var(--warn); color: #241400; }
+    .tl-seg.hold.socd { background: var(--err); }
+    .tl-seg.hold.short { background: var(--purple); }
+    .tl-seg.wait {
+      background: repeating-linear-gradient(45deg, rgba(147,160,184,0.18), rgba(147,160,184,0.18) 4px, transparent 4px, transparent 8px);
+      color: var(--text-dim); font-weight: 500;
+    }
+    .tl-seg.wait.offgrid {
+      background: repeating-linear-gradient(45deg, rgba(245,166,35,0.38), rgba(245,166,35,0.38) 4px, transparent 4px, transparent 8px);
+      color: var(--warn);
+    }
+
+    /* Sweep Hit-Strip */
+    .hit-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+    .hit-cell {
+      min-width: 68px; flex: 1; padding: 8px 6px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border-strong);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      text-align: center; cursor: pointer; transition: transform 0.08s, border-color 0.1s;
+    }
+    .hit-cell:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .hit-cell.hit { background: var(--ok-soft); border-color: var(--ok); }
+    .hit-cell.miss { background: var(--err-soft); border-color: var(--err); opacity: 0.8; }
+    .hit-cell.sweet { box-shadow: 0 0 0 2px var(--ok), 0 0 14px rgba(46, 204, 113, 0.35); border-color: var(--ok); }
+    .hit-cell-off { font-family: var(--font-mono); font-size: 13px; font-weight: 750; }
+    .hit-cell-slot { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+    .hit-cell-st { font-size: 11px; font-weight: 700; margin-top: 2px; }
+
+    .tri-group { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+    .tri-btn {
+      height: 24px; padding: 0 8px; font-size: 11px; font-weight: 700;
+      background: var(--bg-elev); color: var(--text-muted); border-right: 1px solid var(--border);
+    }
+    .tri-btn:last-child { border-right: none; }
+    .tri-btn.on-hit { background: var(--ok); color: #042012; }
+    .tri-btn.on-miss { background: var(--err); color: #fff; }
+    .tri-btn.on-none { background: var(--bg-hover); color: var(--text); }
+
+    .banner {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12.2px;
+      border: 1px solid var(--border); background: var(--bg-elev-2); line-height: 1.4;
+    }
+    .banner.warn { background: var(--warn-soft); border-color: rgba(245, 166, 35, 0.45); }
+    .banner.ok { background: var(--ok-soft); border-color: rgba(46, 204, 113, 0.45); }
+
+    /* Modal */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.62);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 620px; background: var(--bg-elev);
+      border: 1px solid var(--border-strong); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+      max-height: 85vh;
+    }
+    .modal-head {
+      padding: 11px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-weight: 700;
+    }
+    .modal-body { padding: 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+    .modal-foot {
+      padding: 10px 14px; border-top: 1px solid var(--border); background: var(--bg-elev-2);
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+    textarea.code-in {
+      width: 100%; min-height: 200px; padding: 10px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border-strong);
+      font-family: var(--font-mono); font-size: 11.8px; color: var(--text); resize: vertical;
+    }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 10px);
+      background: var(--bg-elev-2); border: 1px solid var(--border-strong);
+      color: var(--text); padding: 9px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.16s, transform 0.16s; z-index: 100; box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 820px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-dot" aria-hidden="true">+</span>
+      GP2040-CE <span>Combo-Doktor &amp; Timing-Sweep</span>
+    </div>
+    <div class="row">
+      <span class="badge" id="badgeSource">Keine Datei</span>
+      <select class="select sm" id="selNotation" title="Button-Beschriftung">
+        <option value="gp2040">Layout: GP2040</option>
+        <option value="ps4">Layout: PS4</option>
+        <option value="mk">Layout: MK (1/2/3/4)</option>
+        <option value="dbfz">Layout: DBFZ (L/M/H/S)</option>
+      </select>
+      <button class="btn sm" id="btnTheme" title="Dark/Light Mode umschalten" aria-label="Design wechseln">◐</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SOURCE LOADER CARD -->
+    <section class="card" id="loaderCard">
+      <div class="row-between">
+        <div class="row">
+          <button class="btn" id="btnLoadStudio" title="Liest den letzten Stand aus gp2040-ce-macros-offline.html">Aus Studio</button>
+          <button class="btn" id="btnLoadLive" title="Liest /api/getMacroAddonOptions über gp2040-bridge.py">↓ Live (Bridge)</button>
+          <button class="btn" id="btnLoadFile">JSON laden…</button>
+          <button class="btn" id="btnPasteJson">JSON einfügen</button>
+          <button class="btn purple" id="btnLoadDemo" title="Lädt eine fehlerhafte Beispiel-Combo zum Ausprobieren">Beispiel-Combo</button>
+        </div>
+        <div class="row">
+          <label for="selSlot" style="font-size:12px;color:var(--text-muted);font-weight:600;">Aktiver Slot:</label>
+          <select class="select" id="selSlot" style="min-width:210px;" disabled></select>
+          <button class="btn" id="btnRestoreOrig" disabled title="Alle ungespeicherten Änderungen zurücksetzen">↺ Original</button>
+          <button class="btn primary" id="btnExportAll" disabled>↓ Datei (.json)</button>
+          <button class="btn ok" id="btnPushLive" disabled>↑ Live senden</button>
+        </div>
+      </div>
+      <div class="row-between" style="font-size:11.5px;color:var(--text-dim);">
+        <span>Unterstützt <code>getMacroAddonOptions</code>, Hub-/Fleet-Backups, einzelne Makros &amp; Arrays — JSON-Datei einfach hier ablegen.</span>
+        <span class="mono" id="lblBridge">Bridge: —</span>
+      </div>
+    </section>
+
+    <!-- MODE TABS -->
+    <nav class="tabs" role="tablist" aria-label="Werkzeug-Modus">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="doctor">
+        Combo-Doktor
+        <span class="badge" id="tabBadgeIssues">0</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="sweep">
+        Multi-Slot Timing-Sweep
+        <span class="badge" id="tabBadgeSweep">0</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: COMBO-DOKTOR ==================== -->
+    <section class="pane active" id="pane-doctor" role="tabpanel">
+      <div class="card">
+        <div class="card-title">
+          <span>Reparatur- &amp; Prüfregeln</span>
+          <div class="row">
+            <button class="btn sm ok" id="btnApplySlot" disabled>Fix auf diesen Slot anwenden</button>
+            <button class="btn sm" id="btnApplyAllSlots" disabled>Alle Slots fixen</button>
+            <button class="btn sm purple" id="btnSendToSweep" disabled>An Timing-Sweep übergeben →</button>
+            <button class="btn sm" id="btnExportSlot" disabled>↓ Nur Slot (.json)</button>
+          </div>
+        </div>
+
+        <div class="opts-grid">
+          <div class="field">
+            <label for="optHz">Ziel-Bildrate (Konsole / PC)</label>
+            <select class="select" id="optHz">
+              <option value="60">60,00 Hz (16.666,67 µs · PC / Modern)</option>
+              <option value="59.94">59,94 Hz (16.683,33 µs · NTSC / PS4)</option>
+            </select>
+            <span class="field-hint">59,94 Hz entspricht exakt 60000/1001 FPS.</span>
+          </div>
+
+          <div class="field">
+            <label for="optProfile">Spiel-Profil (Checks)</label>
+            <select class="select" id="optProfile">
+              <option value="mk">MK11 / MK XL (Release-Check &amp; Dash)</option>
+              <option value="dbfz">DBFZ (Diagonalen ↘/↙ &amp; Links)</option>
+              <option value="generic">SF6 / Generisch</option>
+            </select>
+            <span class="field-hint">Steuert zusätzliche Warnungen in der Diagnose.</span>
+          </div>
+
+          <div class="field">
+            <label for="optIdentical">Gleiche Maske ohne Pause (wait = 0)</label>
+            <select class="select" id="optIdentical">
+              <option value="gap">Neutral-Gap einfügen (Dash / Doppeltap)</option>
+              <option value="merge">Zusammenführen (ein langer Hold)</option>
+              <option value="keep">Unverändert lassen</option>
+            </select>
+            <span class="field-hint">Lässt sanfte Bewegungen (↓ → ↘ → →) immer unberührt.</span>
+          </div>
+
+          <div class="field">
+            <label for="optSocd">SOCD-Konflikte (L+R / U+D)</label>
+            <select class="select" id="optSocd">
+              <option value="report">Nur als Fehler melden</option>
+              <option value="neutral">Bereinigen (Neutral: beide entfernen)</option>
+            </select>
+            <span class="field-hint">Prüft <code>buttonMask</code> auf Gegenrichtungen.</span>
+          </div>
+        </div>
+
+        <div class="opts-grid">
+          <label class="check-row">
+            <span>Kumulative Bresenham-Rundung</span>
+            <input type="checkbox" id="optBresenham" checked>
+          </label>
+          <label class="check-row">
+            <span>Leere Steps (0 µs) entfernen</span>
+            <input type="checkbox" id="optDropEmpty" checked>
+          </label>
+          <div class="check-row" style="cursor:default;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text);">
+              <input type="checkbox" id="optMinHold" checked>
+              Min-Hold (Frames):
+            </label>
+            <input class="input sm mono" id="optMinHoldVal" type="number" min="1" max="8" value="2" style="width:56px;">
+          </div>
+          <label class="check-row" title="Verkürzt bei angehobenem Hold die anschließende waitDuration, damit nachfolgende Steps nicht nach hinten rutschen">
+            <span>Min-Hold aus Wait kompensieren</span>
+            <input type="checkbox" id="optCompensate" checked>
+          </label>
+          <div class="check-row" style="cursor:default;">
+            <label for="optGapVal" style="cursor:default;text-transform:none;letter-spacing:0;color:var(--text);">Neutral-Gap (Frames):</label>
+            <input class="input sm mono" id="optGapVal" type="number" min="1" max="6" value="1" style="width:56px;">
+          </div>
+          <div class="check-row" style="cursor:default;">
+            <label for="optMaxLines" style="cursor:default;text-transform:none;letter-spacing:0;color:var(--text);">Warn-Limit Steps:</label>
+            <input class="input sm mono" id="optMaxLines" type="number" min="10" max="100" value="30" style="width:62px;">
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid-4" id="docKpis">
+        <div class="kpi"><div class="kpi-lbl">Dauer (Original → Fix)</div><div class="kpi-val" id="kpiDur">—</div><div class="kpi-sub" id="kpiDurSub">—</div></div>
+        <div class="kpi"><div class="kpi-lbl">Max. Raster-Drift</div><div class="kpi-val" id="kpiDrift">—</div><div class="kpi-sub" id="kpiDriftSub">—</div></div>
+        <div class="kpi"><div class="kpi-lbl">Befunde (Original)</div><div class="kpi-val" id="kpiFindings">—</div><div class="kpi-sub" id="kpiFindingsSub">—</div></div>
+        <div class="kpi"><div class="kpi-lbl">Auto-Fixes / Steps</div><div class="kpi-val" id="kpiChanges">—</div><div class="kpi-sub" id="kpiChangesSub">—</div></div>
+      </div>
+
+      <!-- Findings -->
+      <div class="card">
+        <div class="card-title">
+          <span>Diagnose &amp; Befunde</span>
+          <span class="badge" id="badgeValidator">Shared Validator: —</span>
+        </div>
+        <div class="finding-list" id="findingList">
+          <div class="sub">Lade eine JSON-Datei, wähle „Aus Studio“ oder klicke oben auf „Beispiel-Combo“.</div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="card">
+        <div class="card-title">
+          <span>Parallele Timeline (Vorher vs. Nachher)</span>
+          <div class="row" style="font-size:11px;">
+            <span class="badge accent">Hold</span>
+            <span class="badge purple">1f-Risiko</span>
+            <span class="badge warn">Off-Grid</span>
+            <span class="badge err">SOCD</span>
+            <span class="badge teal">Gefixt</span>
+          </div>
+        </div>
+        <div class="tl-wrap" id="timelineWrap">
+          <div class="sub">Keine Steps vorhanden.</div>
+        </div>
+      </div>
+
+      <!-- Step Diff Table -->
+      <div class="card">
+        <div class="card-title">
+          <span>Step-Vorschau (Vorher → Nachher)</span>
+          <span class="badge" id="badgeStepCount">0 Steps</span>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Eingabe</th>
+                <th class="num">Hold (Vorher → Nachher)</th>
+                <th class="num">Wait (Vorher → Nachher)</th>
+                <th class="num">Kumulativ</th>
+                <th>Änderung / Hinweis</th>
+              </tr>
+            </thead>
+            <tbody id="docTbody">
+              <tr><td colspan="6" class="sub" style="padding:14px;text-align:center;">Noch kein Makro geladen.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TIMING-SWEEP ==================== -->
+    <section class="pane" id="pane-sweep" role="tabpanel">
+      <div class="card">
+        <div class="card-title">
+          <span>Multi-Slot Timing-Sweep konfigurieren</span>
+          <div class="row">
+            <span class="badge purple" id="badgeSweepBase">Basis: —</span>
+            <button class="btn sm primary" id="btnGenSweep" disabled>Sweep erzeugen</button>
+          </div>
+        </div>
+
+        <div class="banner" style="font-size:12px;">
+          Erzeugt für genau einen kritischen Step (z. B. nach einem Launcher) mehrere Timing-Varianten auf freien Makro-Slots. Teste jeden Slot im Trainingsmodus, markiere <strong>✓ Treffer</strong> oder <strong>✕ Drop</strong> — das Tool berechnet automatisch die <strong>Mitte des breitesten Trefferfensters (Sweet Spot)</strong>.
+        </div>
+
+        <div class="opts-grid">
+          <div class="field">
+            <label for="swSource">Basis-Version</label>
+            <select class="select" id="swSource">
+              <option value="current">Aktueller Slot (geladen)</option>
+              <option value="fixed">Aktueller Combo-Doktor-Fix</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="swStep">Ziel-Step (wo es droppt)</label>
+            <select class="select" id="swStep"></select>
+          </div>
+
+          <div class="field">
+            <label for="swParam">Zu variierender Wert</label>
+            <select class="select" id="swParam">
+              <option value="wait">waitDuration (Pause nach Step)</option>
+              <option value="duration">duration (Haltedauer)</option>
+              <option value="both">Beide (duration + wait)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Bereich (Frames) &amp; Schrittweite</label>
+            <div class="row" style="flex-wrap:nowrap;">
+              <input class="input sm mono" id="swMin" type="number" min="-20" max="20" step="0.5" value="-3" style="width:68px;" title="Von (Frames)">
+              <span>bis</span>
+              <input class="input sm mono" id="swMax" type="number" min="-20" max="20" step="0.5" value="4" style="width:68px;" title="Bis (Frames)">
+              <select class="select sm mono" id="swInc" title="Schrittweite">
+                <option value="1">±1f</option>
+                <option value="0.5">±0.5f</option>
+                <option value="2">±2f</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Board-Slots &amp; Start-Slot</label>
+            <div class="row" style="flex-wrap:nowrap;">
+              <select class="select sm" id="swCap" title="Gesamtanzahl Makro-Slots deiner Firmware">
+                <option value="6">6 Slots</option>
+                <option value="8">8 Slots</option>
+                <option value="10">10 Slots</option>
+                <option value="12">12 Slots</option>
+                <option value="16" selected>16 Slots</option>
+                <option value="24">24 Slots</option>
+              </select>
+              <span style="font-size:11.5px;color:var(--text-muted);">ab #</span>
+              <input class="input sm mono" id="swStartSlot" type="number" min="1" max="24" value="1" style="width:60px;">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="swTriggerMode">Trigger-Tasten</label>
+            <select class="select" id="swTriggerMode">
+              <option value="auto">Auto-Trigger (L1, R1, L2, R2, L3, R3…)</option>
+              <option value="keep">Original-Trigger behalten</option>
+              <option value="none">Kein Trigger (0)</option>
+            </select>
+            <span class="field-hint">Im Training erlaubt Auto-Trigger direktes Durchtesten.</span>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <div class="row">
+            <label class="check-row" style="padding:5px 9px;">
+              <span>Belegte Slots überspringen</span>
+              <input type="checkbox" id="swSkipUsed">
+            </label>
+            <label class="row" style="font-size:12px;">
+              <span style="color:var(--text-muted);">Label:</span>
+              <input class="input sm mono" id="swLabelTpl" value="{name} [{off}]" style="width:170px;">
+            </label>
+          </div>
+          <span class="badge" id="badgeSweepPreview">0 Varianten</span>
+        </div>
+      </div>
+
+      <!-- Sweet-Spot Result Box -->
+      <div class="card" id="sweetCard">
+        <div class="card-title">
+          <span>Sweet-Spot-Auswertung (Trefferfenster)</span>
+          <div class="row">
+            <button class="btn sm ok" id="btnApplySweet" disabled>Sweet Spot in Original-Slot übernehmen</button>
+            <button class="btn sm" id="btnResetHits" disabled>Markierungen leeren</button>
+          </div>
+        </div>
+        <div id="hitStrip" class="hit-strip">
+          <div class="sub">Erzeuge zuerst einen Sweep und klicke auf die Varianten (Treffer / Drop).</div>
+        </div>
+        <div class="grid-3" id="sweetKpis" style="display:none;">
+          <div class="kpi"><div class="kpi-lbl">Empfohlener Sweet Spot</div><div class="kpi-val" id="swKpiBest" style="color:var(--ok);">—</div><div class="kpi-sub" id="swKpiBestSub">—</div></div>
+          <div class="kpi"><div class="kpi-lbl">Breitest. Trefferfenster</div><div class="kpi-val" id="swKpiWin">—</div><div class="kpi-sub" id="swKpiWinSub">—</div></div>
+          <div class="kpi"><div class="kpi-lbl">Getestet / Treffer</div><div class="kpi-val" id="swKpiCnt">—</div><div class="kpi-sub" id="swKpiCntSub">—</div></div>
+        </div>
+        <div id="sweetWarn" class="banner warn" style="display:none;"></div>
+      </div>
+
+      <!-- Sweep Table -->
+      <div class="card">
+        <div class="card-title">
+          <span>Erzeugte Sweep-Varianten</span>
+          <div class="row">
+            <button class="btn sm primary" id="btnExportSweep" disabled>↓ Sweep-Pack (.json)</button>
+            <button class="btn sm ok" id="btnPushSweep" disabled>↑ Sweep-Pack live senden</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Ziel-Slot</th>
+                <th>Label</th>
+                <th class="num">Offset</th>
+                <th>Trigger</th>
+                <th class="num">Neuer Wert</th>
+                <th class="num">Gesamt</th>
+                <th>Status</th>
+                <th>Test-Ergebnis</th>
+              </tr>
+            </thead>
+            <tbody id="sweepTbody">
+              <tr><td colspan="8" class="sub" style="padding:14px;text-align:center;">Noch kein Sweep erzeugt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PASTE JSON MODAL -->
+  <div class="backdrop" id="pasteBackdrop" role="dialog" aria-modal="true" aria-label="JSON einfügen">
+    <div class="modal">
+      <div class="modal-head">
+        <span>GP2040-CE Makro-JSON einfügen</span>
+        <button class="btn sm" id="btnClosePaste" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-body">
+        <textarea class="code-in" id="pasteTa" placeholder='{"macroList":[{"enabled":true,"macroLabel":"...","macroInputs":[...]}]}'></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn sm" id="btnCancelPaste">Abbrechen</button>
+        <button class="btn sm primary" id="btnConfirmPaste">Importieren</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept=".json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const STUDIO_KEY = 'gp2040_ce_offline_suite_v2';
+      const THEME_KEY = 'gp2040_combo_doctor_theme_v1';
+
+      const DIR = { UP: 65536, DOWN: 131072, LEFT: 262144, RIGHT: 524288 };
+      const DIR_MASK = DIR.UP | DIR.DOWN | DIR.LEFT | DIR.RIGHT;
+      const ACTION_MASK = 0x3FFF; // B1..A2
+
+      const BTN_BITS = [
+        [1, 'B1', '✕', '3', 'L'],
+        [2, 'B2', '○', '4', 'M'],
+        [4, 'B3', '□', '1', 'S'],
+        [8, 'B4', '△', '2', 'H'],
+        [16, 'L1', 'L1', 'L1', 'A1'],
+        [32, 'R1', 'R1', 'R1', 'A2'],
+        [64, 'L2', 'L2', 'L2', 'SD'],
+        [128, 'R2', 'R2', 'BLK', 'DR'],
+        [256, 'S1', 'Share', 'S1', 'S1'],
+        [512, 'S2', 'Opt', 'S2', 'S2'],
+        [1024, 'L3', 'L3', 'L3', 'L3'],
+        [2048, 'R3', 'R3', 'R3', 'R3'],
+        [4096, 'A1', 'PS', 'A1', 'A1'],
+        [8192, 'A2', 'TP', 'A2', 'A2']
+      ];
+
+      const AUTO_TRIGGERS = [16, 32, 64, 128, 1024, 2048, 1, 2, 4, 8, 256, 512, 4096, 8192];
+
+      let bridgeBase = (() => {
+        const p = new URLSearchParams(location.search).get('bridge');
+        if (p) return p.replace(/\/+$/, '');
+        if (location.protocol === 'http:' && /^(127\.0\.0\.1|localhost|::1|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)|\.local$/i.test(location.hostname)) {
+          return location.origin;
+        }
+        return 'http://127.0.0.1:8787';
+      })();
+
+      const state = {
+        format: null,       // macroAddonOptions | fleetBackup | hubBackup | singleMacro | array
+        wrapper: null,      // original root object (for export preservation)
+        origMacroList: [],  // untouched copy on load
+        macroList: [],      // working copy
+        sourceName: '',
+        slotIdx: 0,
+        notation: 'gp2040',
+        lastReport: null,   // result of analyzeAndFix for active slot
+        sweep: {
+          baseSlotIdx: 0,
+          baseMacro: null,
+          stepIdx: 0,
+          param: 'wait',
+          hz: 60,
+          variants: []      // { id, offset, targetSlot, label, trigger, origVal, newVal, clamped, totalFrames, overwrites, hit: null|'hit'|'miss', macro }
+        }
+      };
+
+      // ===== HELPERS =====
+      let toastT = null;
+      function toast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastT);
+        toastT = setTimeout(() => t.classList.remove('show'), 2500);
+      }
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs || {})) {
+          if (v === null || v === undefined || v === false) continue;
+          if (k === 'class') node.className = v;
+          else if (k === 'style') node.style.cssText = v;
+          else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+          else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'readonly') node[k] = Boolean(v);
+          else if (k === 'value') node.value = v;
+          else node.setAttribute(k, String(v));
+        }
+        for (const ch of children.flat()) {
+          if (ch === null || ch === undefined || ch === false) continue;
+          node.appendChild(typeof ch === 'object' ? ch : document.createTextNode(String(ch)));
+        }
+        return node;
+      }
+
+      function frameUsForHz(hz) {
+        return String(hz) === '59.94' ? (1001000000 / 60000) : (1000000 / 60);
+      }
+
+      function fmtFrames(us, fUs) {
+        const f = us / fUs;
+        if (Math.abs(f - Math.round(f)) < 0.01) return `${Math.round(f)}f`;
+        return `${f.toFixed(2)}f`;
+      }
+
+      function fmtOffset(off) {
+        if (off === 0) return '0f';
+        return off > 0 ? `+${off}f` : `${off}f`;
+      }
+
+      function fmtMs(us) {
+        return `${(us / 1000).toFixed(1)} ms`;
+      }
+
+      function dirSymbol(mask) {
+        const u = (mask & DIR.UP) !== 0;
+        const d = (mask & DIR.DOWN) !== 0;
+        const l = (mask & DIR.LEFT) !== 0;
+        const r = (mask & DIR.RIGHT) !== 0;
+        if (u && d && l && r) return '↑↓←→';
+        if (u && d) return '↑↓' + (l ? '←' : '') + (r ? '→' : '');
+        if (l && r) return (u ? '↑' : '') + (d ? '↓' : '') + '←→';
+        if (u && l) return '↖';
+        if (u && r) return '↗';
+        if (d && l) return '↙';
+        if (d && r) return '↘';
+        if (u) return '↑';
+        if (d) return '↓';
+        if (l) return '←';
+        if (r) return '→';
+        return '';
+      }
+
+      function formatMask(mask, notation = state.notation) {
+        const u = (Number(mask) || 0) >>> 0;
+        if (u === 0) return 'Neutral';
+        const parts = [];
+        const ds = dirSymbol(u);
+        if (ds) parts.push(ds);
+        const col = notation === 'ps4' ? 2 : (notation === 'mk' ? 3 : (notation === 'dbfz' ? 4 : 1));
+        for (const row of BTN_BITS) {
+          if ((u & row[0]) !== 0) parts.push(row[col]);
+        }
+        return parts.length ? parts.join('+') : `0x${u.toString(16)}`;
+      }
+
+      function hasSocd(mask) {
+        const u = (Number(mask) || 0) >>> 0;
+        const c = [];
+        if ((u & DIR.LEFT) && (u & DIR.RIGHT)) c.push('L+R');
+        if ((u & DIR.UP) && (u & DIR.DOWN)) c.push('U+D');
+        return c;
+      }
+
+      function isSlotUsed(slot) {
+        if (!slot || typeof slot !== 'object') return false;
+        const hasSteps = Array.isArray(slot.macroInputs) && slot.macroInputs.length > 0;
+        const hasLabel = typeof slot.macroLabel === 'string' && slot.macroLabel.trim().length > 0;
+        return Boolean(slot.enabled || hasSteps || hasLabel);
+      }
+
+      function makeEmptySlot() {
+        return {
+          enabled: false,
+          exclusive: true,
+          interruptible: true,
+          showFrames: true,
+          macroType: 1,
+          useMacroTriggerButton: true,
+          macroTriggerPin: -1,
+          macroTriggerButton: 0,
+          macroLabel: '',
+          macroInputs: []
+        };
+      }
+
+      function downloadJson(obj, filename) {
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      }
+
+      function slug(str) {
+        return String(str || 'combo').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'combo';
+      }
+
+      // ===== FORMAT EXTRACTION & RE-WRAPPING =====
+      function extractMacroList(data) {
+        if (!data || typeof data !== 'object') return null;
+        if (Array.isArray(data)) {
+          return { format: 'array', macroList: data };
+        }
+        if (Array.isArray(data.macroList)) {
+          return { format: 'macroAddonOptions', macroList: data.macroList };
+        }
+        if (data.macroOptions && Array.isArray(data.macroOptions.macroList)) {
+          return { format: 'fleetBackup', macroList: data.macroOptions.macroList };
+        }
+        if (data.getMacroAddonOptions && Array.isArray(data.getMacroAddonOptions.macroList)) {
+          return { format: 'hubBackup', macroList: data.getMacroAddonOptions.macroList };
+        }
+        if (Array.isArray(data.macroInputs)) {
+          return { format: 'singleMacro', macroList: [data] };
+        }
+        return null;
+      }
+
+      function wrapForExport(list) {
+        if (state.format === 'macroAddonOptions') {
+          const out = clone(state.wrapper || {});
+          out.macroList = clone(list);
+          return out;
+        }
+        if (state.format === 'fleetBackup') {
+          const out = clone(state.wrapper || {});
+          out.macroOptions = out.macroOptions || {};
+          out.macroOptions.macroList = clone(list);
+          return out;
+        }
+        if (state.format === 'hubBackup') {
+          const out = clone(state.wrapper || {});
+          out.getMacroAddonOptions = out.getMacroAddonOptions || {};
+          out.getMacroAddonOptions.macroList = clone(list);
+          return out;
+        }
+        if (state.format === 'singleMacro') {
+          return clone(list[0] || makeEmptySlot());
+        }
+        return clone(list);
+      }
+
+      function buildMacroAddonPayload(list) {
+        let base = { macroPin: -1, macroBoardLedEnabled: true };
+        if (state.format === 'macroAddonOptions' && state.wrapper) base = clone(state.wrapper);
+        else if (state.format === 'fleetBackup' && state.wrapper?.macroOptions) base = clone(state.wrapper.macroOptions);
+        else if (state.format === 'hubBackup' && state.wrapper?.getMacroAddonOptions) base = clone(state.wrapper.getMacroAddonOptions);
+        base.macroList = clone(list);
+        return base;
+      }
+
+      function loadParsedData(data, sourceName) {
+        const ext = extractMacroList(data);
+        if (!ext) {
+          toast('Unbekanntes JSON-Format (erwartet macroList oder macroInputs).');
+          return false;
+        }
+        state.format = ext.format;
+        state.wrapper = clone(data);
+        state.origMacroList = clone(ext.macroList);
+        state.macroList = clone(ext.macroList);
+        state.sourceName = sourceName;
+        // Auto-select first non-empty slot
+        const firstUsed = state.macroList.findIndex(s => Array.isArray(s?.macroInputs) && s.macroInputs.length > 0);
+        state.slotIdx = firstUsed >= 0 ? firstUsed : 0;
+
+        // Sync sweep capacity selector to at least loaded length
+        const capSel = $('swCap');
+        const len = state.macroList.length;
+        const caps = [6, 8, 10, 12, 16, 24];
+        const fit = caps.find(c => c >= len) || 24;
+        capSel.value = String(fit);
+
+        // Reset sweep
+        state.sweep.variants = [];
+        state.sweep.baseMacro = null;
+
+        populateSlotSelect();
+        updateGlobalButtons();
+        runDoctor();
+        populateSweepSteps();
+        renderSweep();
+        toast(`Geladen: ${sourceName} (${state.macroList.length} Slots)`);
+        return true;
+      }
+
+      // ===== COMBO-DOKTOR ENGINE =====
+      function getDoctorOpts() {
+        return {
+          hz: $('optHz').value,
+          fUs: frameUsForHz($('optHz').value),
+          profile: $('optProfile').value,
+          identicalMode: $('optIdentical').value, // gap | merge | keep
+          socdMode: $('optSocd').value,           // report | neutral
+          bresenham: $('optBresenham').checked,
+          dropEmpty: $('optDropEmpty').checked,
+          minHold: $('optMinHold').checked,
+          minHoldFrames: Math.max(1, Math.min(8, Number($('optMinHoldVal').value) || 2)),
+          compensate: $('optCompensate').checked,
+          gapFrames: Math.max(1, Math.min(6, Number($('optGapVal').value) || 1)),
+          maxLines: Math.max(10, Math.min(100, Number($('optMaxLines').value) || 30))
+        };
+      }
+
+      function analyzeAndFix(slot, opts) {
+        const fUs = opts.fUs;
+        const origSteps = Array.isArray(slot?.macroInputs) ? slot.macroInputs.map((s, i) => ({
+          idx: i,
+          buttonMask: (Number(s?.buttonMask) || 0) >>> 0,
+          duration: Math.max(0, Math.round(Number(s?.duration) || 0)),
+          waitDuration: Math.max(0, Math.round(Number(s?.waitDuration) || 0))
+        })) : [];
+
+        const findings = [];
+        const addFinding = (sev, text) => findings.push({ sev, text });
+
+        // 1. Optional Shared Validator check
+        let validatorAvailable = false;
+        if (window.GP2040MacroValidator && typeof window.GP2040MacroValidator.validateData === 'function') {
+          validatorAvailable = true;
+          try {
+            const vr = window.GP2040MacroValidator.validateData(slot, { maxLines: opts.maxLines });
+            if (vr && Array.isArray(vr.warnings)) {
+              vr.warnings.forEach(w => {
+                if (!/0 µs|Standard-Limit/.test(w)) addFinding('info', `[Validator] ${w}`);
+              });
+            }
+          } catch {}
+        }
+
+        if (origSteps.length > opts.maxLines) {
+          addFinding('warn', `${origSteps.length} Steps überschreiten das Limit von ${opts.maxLines} Zeilen (Standard GP2040-CE: 30).`);
+        }
+
+        // Measure original cumulative drift & inspect
+        let origCumUs = 0;
+        let origMaxDriftUs = 0;
+        origSteps.forEach((s, i) => {
+          const n = i + 1;
+          const socd = hasSocd(s.buttonMask);
+          if (socd.length) addFinding('err', `Step #${n}: SOCD-Konflikt (${socd.join(', ')}) in ${formatMask(s.buttonMask)}.`);
+          if (s.duration === 0 && s.waitDuration === 0) {
+            addFinding('warn', `Step #${n}: Wirkungsloser leerer Step (0 µs Hold, 0 µs Wait).`);
+          }
+          if (s.duration > 0 && s.buttonMask !== 0 && s.duration < Math.round(opts.minHoldFrames * fUs * 0.92)) {
+            addFinding('warn', `Step #${n} (${formatMask(s.buttonMask)}): Kurzer Hold (${fmtFrames(s.duration, fUs)} / ${s.duration} µs) — 1f-Jitter-Risiko.`);
+          }
+          const dEnd = origCumUs + s.duration;
+          const wEnd = dEnd + s.waitDuration;
+          const dDrift = Math.abs(dEnd - Math.round(dEnd / fUs) * fUs);
+          const wDrift = Math.abs(wEnd - Math.round(wEnd / fUs) * fUs);
+          if (dDrift > origMaxDriftUs) origMaxDriftUs = dDrift;
+          if (wDrift > origMaxDriftUs) origMaxDriftUs = wDrift;
+          origCumUs = wEnd;
+
+          // Identical adjacent with 0 wait
+          if (i < origSteps.length - 1) {
+            const nx = origSteps[i + 1];
+            if (s.buttonMask !== 0 && s.buttonMask === nx.buttonMask && s.waitDuration === 0) {
+              addFinding('warn', `Step #${n} → #${n + 1}: Identische Eingabe (${formatMask(s.buttonMask)}) ohne Neutral-Pause (wait = 0).`);
+            }
+          }
+
+          // Game-profile checks
+          if (opts.profile === 'mk') {
+            const hasAction = (s.buttonMask & ACTION_MASK) !== 0;
+            if (hasAction && s.duration >= Math.round(8 * fUs)) {
+              addFinding('info', `[MK] Step #${n} (${formatMask(s.buttonMask)}): Langer Hold (${fmtFrames(s.duration, fUs)}) — prüfe Release Check / Negative Edge im Spiel.`);
+            }
+          } else if (opts.profile === 'dbfz' && i < origSteps.length - 1) {
+            const nx = origSteps[i + 1];
+            const d1 = s.buttonMask & DIR_MASK;
+            const d2 = nx.buttonMask & DIR_MASK;
+            if (s.waitDuration <= Math.round(fUs) && d1 === DIR.DOWN && (d2 === DIR.RIGHT || d2 === DIR.LEFT)) {
+              const missing = d2 === DIR.RIGHT ? '↘' : '↙';
+              addFinding('warn', `[DBFZ] Step #${n} → #${n + 1}: Direkter Sprung ↓ → ${d2 === DIR.RIGHT ? '→' : '←'} ohne Diagonale ${missing} (QCF/QCB kann droppen).`);
+            }
+          }
+        });
+
+        // 2. Transform pipeline
+        let work = origSteps.map(s => ({ ...s, reasons: [] }));
+
+        // Step A: Drop empty 0 µs steps
+        const removedRows = [];
+        if (opts.dropEmpty) {
+          work = work.filter(s => {
+            if (s.duration === 0 && s.waitDuration === 0) {
+              removedRows.push(s.idx);
+              return false;
+            }
+            return true;
+          });
+          if (removedRows.length) addFinding('fix', `${removedRows.length} leere(n) 0-µs-Step(s) entfernt.`);
+        }
+
+        // Step B: SOCD neutral cleaning
+        if (opts.socdMode === 'neutral') {
+          let socdFixed = 0;
+          work.forEach(s => {
+            let m = s.buttonMask;
+            if ((m & DIR.LEFT) && (m & DIR.RIGHT)) m &= ~(DIR.LEFT | DIR.RIGHT);
+            if ((m & DIR.UP) && (m & DIR.DOWN)) m &= ~(DIR.UP | DIR.DOWN);
+            if (m !== s.buttonMask) {
+              s.buttonMask = m;
+              s.reasons.push('SOCD→Neutral');
+              socdFixed++;
+            }
+          });
+          if (socdFixed) addFinding('fix', `${socdFixed} SOCD-Konflikt(e) auf Neutral bereinigt.`);
+        }
+
+        // Step C: Merge identical adjacent 0-wait lines (if mode === 'merge')
+        if (opts.identicalMode === 'merge' && work.length > 1) {
+          const merged = [work[0]];
+          let mergeCount = 0;
+          for (let i = 1; i < work.length; i++) {
+            const prev = merged[merged.length - 1];
+            const cur = work[i];
+            if (prev.buttonMask !== 0 && prev.buttonMask === cur.buttonMask && prev.waitDuration === 0) {
+              prev.duration += cur.duration;
+              prev.waitDuration = cur.waitDuration;
+              prev.reasons.push(`+${cur.idx + 1} gemergt`);
+              removedRows.push(cur.idx);
+              mergeCount++;
+            } else {
+              merged.push(cur);
+            }
+          }
+          work = merged;
+          if (mergeCount) addFinding('fix', `${mergeCount} identische Nachbar-Zeile(n) verschmolzen.`);
+        }
+
+        // Step D: Convert to cumulative frame intervals (Bresenham rounding) or keep raw µs
+        let cumInUs = 0;
+        let cumFrame = 0;
+        let roundFixes = 0;
+        const framed = work.map(s => {
+          const origD = s.duration;
+          const origW = s.waitDuration;
+          let dFrames, wFrames, dUs, wUs;
+
+          if (opts.bresenham) {
+            const targetDEnd = Math.round((cumInUs + origD) / fUs);
+            dFrames = targetDEnd - cumFrame;
+            if (origD > 0 && dFrames < 1) dFrames = 1;
+            const targetWEnd = Math.round((cumInUs + origD + origW) / fUs);
+            wFrames = Math.max(0, targetWEnd - (cumFrame + dFrames));
+            const nextFrame = cumFrame + dFrames + wFrames;
+            dUs = Math.round((cumFrame + dFrames) * fUs) - Math.round(cumFrame * fUs);
+            wUs = Math.round(nextFrame * fUs) - Math.round((cumFrame + dFrames) * fUs);
+            if (Math.abs(dUs - origD) > 2 || Math.abs(wUs - origW) > 2) {
+              s.reasons.push(`${opts.hz}Hz`);
+              roundFixes++;
+            }
+            cumInUs += origD + origW;
+            cumFrame = nextFrame;
+            return { ...s, dFrames, wFrames, duration: dUs, waitDuration: wUs };
+          } else {
+            cumInUs += origD + origW;
+            return { ...s, dFrames: origD / fUs, wFrames: origW / fUs };
+          }
+        });
+
+        // Step E: Min-Hold enforcement
+        let minHoldCount = 0;
+        if (opts.minHold) {
+          framed.forEach(s => {
+            if (s.buttonMask === 0 || s.duration === 0) return;
+            if (opts.bresenham) {
+              if (s.dFrames < opts.minHoldFrames) {
+                const diff = opts.minHoldFrames - s.dFrames;
+                s.dFrames = opts.minHoldFrames;
+                if (opts.compensate && s.wFrames >= diff) {
+                  s.wFrames -= diff;
+                  s.reasons.push(`Hold→${opts.minHoldFrames}f (komp.)`);
+                } else {
+                  s.reasons.push(`Hold→${opts.minHoldFrames}f`);
+                }
+                minHoldCount++;
+              }
+            } else {
+              const minUs = Math.round(opts.minHoldFrames * fUs);
+              if (s.duration < minUs) {
+                const diff = minUs - s.duration;
+                s.duration = minUs;
+                if (opts.compensate && s.waitDuration >= diff) {
+                  s.waitDuration -= diff;
+                  s.reasons.push(`Hold→${opts.minHoldFrames}f (komp.)`);
+                } else {
+                  s.reasons.push(`Hold→${opts.minHoldFrames}f`);
+                }
+                minHoldCount++;
+              }
+            }
+          });
+          if (minHoldCount) addFinding('fix', `${minHoldCount} kurze(n) Hold(s) auf mindestens ${opts.minHoldFrames}f angehoben.`);
+        }
+
+        // Step F: Neutral-Gap between identical adjacent masks (if mode === 'gap')
+        let gapCount = 0;
+        if (opts.identicalMode === 'gap') {
+          for (let i = 0; i < framed.length - 1; i++) {
+            const s = framed[i];
+            const nx = framed[i + 1];
+            if (s.buttonMask !== 0 && s.buttonMask === nx.buttonMask) {
+              if (opts.bresenham) {
+                if (s.wFrames < opts.gapFrames) {
+                  s.wFrames = opts.gapFrames;
+                  s.reasons.push(`Gap +${opts.gapFrames}f`);
+                  gapCount++;
+                }
+              } else {
+                const gapUs = Math.round(opts.gapFrames * fUs);
+                if (s.waitDuration < gapUs) {
+                  s.waitDuration = gapUs;
+                  s.reasons.push(`Gap +${opts.gapFrames}f`);
+                  gapCount++;
+                }
+              }
+            }
+          }
+          if (gapCount) addFinding('fix', `${gapCount} Neutral-Gap(s) (${opts.gapFrames}f) zwischen gleichen Eingaben eingefügt.`);
+        }
+
+        // Step G: Recompute exact Bresenham µs from final integer frames so cumulative drift is <= 0.5 µs
+        let fixedCumFrame = 0;
+        let fixedCumUs = 0;
+        let fixedMaxDriftUs = 0;
+        const fixedSteps = framed.map(s => {
+          let dUs = s.duration;
+          let wUs = s.waitDuration;
+          if (opts.bresenham) {
+            const startUs = Math.round(fixedCumFrame * fUs);
+            const midUs = Math.round((fixedCumFrame + s.dFrames) * fUs);
+            const endUs = Math.round((fixedCumFrame + s.dFrames + s.wFrames) * fUs);
+            dUs = midUs - startUs;
+            wUs = endUs - midUs;
+            fixedCumFrame += s.dFrames + s.wFrames;
+          }
+          const dEnd = fixedCumUs + dUs;
+          const wEnd = dEnd + wUs;
+          fixedMaxDriftUs = Math.max(
+            fixedMaxDriftUs,
+            Math.abs(dEnd - Math.round(dEnd / fUs) * fUs),
+            Math.abs(wEnd - Math.round(wEnd / fUs) * fUs)
+          );
+          fixedCumUs = wEnd;
+          return {
+            origIdx: s.idx,
+            buttonMask: s.buttonMask,
+            duration: dUs,
+            waitDuration: wUs,
+            cumUs: wEnd,
+            reasons: Array.from(new Set(s.reasons))
+          };
+        });
+
+        // Count actual changed steps
+        let changedCount = removedRows.length;
+        const origByIdx = new Map(origSteps.map(s => [s.idx, s]));
+        fixedSteps.forEach(fs => {
+          const os = origByIdx.get(fs.origIdx);
+          if (!os || os.buttonMask !== fs.buttonMask || os.duration !== fs.duration || os.waitDuration !== fs.waitDuration) {
+            changedCount++;
+          }
+        });
+
+        if (findings.length === 0) {
+          addFinding('info', 'Keine Probleme gefunden — das Timing sieht sauber aus!');
+        }
+
+        const fixedSlot = clone(slot || makeEmptySlot());
+        fixedSlot.macroInputs = fixedSteps.map(s => ({
+          buttonMask: s.buttonMask,
+          duration: s.duration,
+          waitDuration: s.waitDuration
+        }));
+
+        return {
+          origSteps,
+          fixedSteps,
+          fixedSlot,
+          removedRows: new Set(removedRows),
+          findings,
+          validatorAvailable,
+          origCumUs,
+          fixedCumUs,
+          origMaxDriftUs,
+          fixedMaxDriftUs,
+          changedCount,
+          roundFixes,
+          fUs
+        };
+      }
+
+      // ===== RENDER DOCTOR =====
+      function runDoctor() {
+        const hasData = state.macroList.length > 0;
+        $('btnApplySlot').disabled = !hasData;
+        $('btnApplyAllSlots').disabled = !hasData;
+        $('btnSendToSweep').disabled = !hasData;
+        $('btnExportSlot').disabled = !hasData;
+
+        const slot = hasData ? (state.macroList[state.slotIdx] || makeEmptySlot()) : makeEmptySlot();
+        const opts = getDoctorOpts();
+        const rep = analyzeAndFix(slot, opts);
+        state.lastReport = rep;
+
+        $('badgeValidator').textContent = rep.validatorAvailable ? 'Shared Validator: Aktiv' : 'Shared Validator: nicht geladen';
+        $('badgeValidator').className = rep.validatorAvailable ? 'badge ok' : 'badge';
+
+        if (!hasData || rep.origSteps.length === 0) {
+          $('kpiDur').textContent = '—'; $('kpiDurSub').textContent = '0 Steps';
+          $('kpiDrift').textContent = '—'; $('kpiDriftSub').textContent = '—';
+          $('kpiFindings').textContent = '0'; $('kpiFindingsSub').textContent = '—';
+          $('kpiChanges').textContent = '0'; $('kpiChangesSub').textContent = '—';
+          $('tabBadgeIssues').textContent = '0';
+          $('tabBadgeIssues').className = 'badge';
+          $('badgeStepCount').textContent = '0 Steps';
+          $('findingList').textContent = '';
+          $('findingList').appendChild(el('div', { class: 'sub' }, hasData ? 'Dieser Slot hat keine Steps.' : 'Lade eine JSON-Datei, wähle „Aus Studio“ oder klicke oben auf „Beispiel-Combo“.'));
+          $('timelineWrap').textContent = '';
+          $('timelineWrap').appendChild(el('div', { class: 'sub' }, 'Keine Steps vorhanden.'));
+          $('docTbody').textContent = '';
+          $('docTbody').appendChild(el('tr', {}, el('td', { colspan: 6, class: 'sub', style: 'padding:14px;text-align:center;' }, 'Keine Steps vorhanden.')));
+          return;
+        }
+
+        const fUs = rep.fUs;
+        $('kpiDur').textContent = `${fmtFrames(rep.origCumUs, fUs)} → ${fmtFrames(rep.fixedCumUs, fUs)}`;
+        const dMs = (rep.fixedCumUs - rep.origCumUs) / 1000;
+        $('kpiDurSub').textContent = `${fmtMs(rep.origCumUs)} → ${fmtMs(rep.fixedCumUs)} (${dMs >= 0 ? '+' : ''}${dMs.toFixed(1)} ms)`;
+
+        $('kpiDrift').textContent = `${Math.round(rep.origMaxDriftUs)} → ${Math.round(rep.fixedMaxDriftUs)} µs`;
+        $('kpiDrift').style.color = rep.fixedMaxDriftUs <= 10 ? 'var(--ok)' : 'var(--warn)';
+        $('kpiDriftSub').textContent = rep.origMaxDriftUs > 50 ? `Zielraster: ${opts.hz} Hz` : 'Bereits auf dem Raster';
+
+        const errCnt = rep.findings.filter(f => f.sev === 'err').length;
+        const warnCnt = rep.findings.filter(f => f.sev === 'warn').length;
+        const infoCnt = rep.findings.filter(f => f.sev === 'info').length;
+        $('kpiFindings').textContent = `${errCnt} Err · ${warnCnt} Warn`;
+        $('kpiFindings').style.color = errCnt ? 'var(--err)' : (warnCnt ? 'var(--warn)' : 'var(--ok)');
+        $('kpiFindingsSub').textContent = `${infoCnt} Hinweis(e)`;
+
+        $('tabBadgeIssues').textContent = String(errCnt + warnCnt);
+        $('tabBadgeIssues').className = errCnt ? 'badge err' : (warnCnt ? 'badge warn' : 'badge ok');
+
+        $('kpiChanges').textContent = `${rep.changedCount} geändert`;
+        $('kpiChanges').style.color = rep.changedCount ? 'var(--teal)' : 'var(--text)';
+        $('kpiChangesSub').textContent = `${rep.origSteps.length} → ${rep.fixedSteps.length} Steps`;
+        $('badgeStepCount').textContent = `${rep.origSteps.length} → ${rep.fixedSteps.length} Steps`;
+
+        // Findings list
+        const fl = $('findingList');
+        fl.textContent = '';
+        const sevLabel = { err: 'FEHLER', warn: 'WARN', info: 'INFO', fix: 'AUTO-FIX' };
+        const sevCls = { err: 'err', warn: 'warn', info: 'accent', fix: 'teal' };
+        for (const f of rep.findings) {
+          fl.appendChild(el('div', { class: `finding ${f.sev}` },
+            el('span', { class: `badge ${sevCls[f.sev]}` }, sevLabel[f.sev]),
+            el('span', {}, f.text)
+          ));
+        }
+
+        // Timeline
+        renderTimeline(rep, opts);
+
+        // Diff Table
+        const tb = $('docTbody');
+        tb.textContent = '';
+        const fixedByOrig = new Map(rep.fixedSteps.map((s, i) => [s.origIdx, { ...s, newNum: i + 1 }]));
+        let origCum = 0;
+
+        rep.origSteps.forEach((os, i) => {
+          origCum += os.duration + os.waitDuration;
+          const fs = fixedByOrig.get(os.idx);
+          if (!fs) {
+            tb.appendChild(el('tr', { class: 'row-removed' },
+              el('td', { class: 'mono' }, `#${i + 1}`),
+              el('td', { class: 'mono' }, formatMask(os.buttonMask)),
+              el('td', { class: 'num' }, `${os.duration} µs`),
+              el('td', { class: 'num' }, `${os.waitDuration} µs`),
+              el('td', { class: 'num' }, fmtFrames(origCum, fUs)),
+              el('td', {}, el('span', { class: 'badge err' }, 'Entfernt / gemergt'))
+            ));
+            return;
+          }
+
+          const maskChg = os.buttonMask !== fs.buttonMask;
+          const durChg = os.duration !== fs.duration;
+          const waitChg = os.waitDuration !== fs.waitDuration;
+          const anyChg = maskChg || durChg || waitChg;
+
+          const fmtCell = (oldV, newV) => {
+            if (oldV === newV) return `${newV} µs (${fmtFrames(newV, fUs)})`;
+            return [
+              el('span', { class: 'diff-old' }, `${oldV}`),
+              el('span', { class: 'diff-new' }, `${newV} µs`),
+              ` (${fmtFrames(newV, fUs)})`
+            ];
+          };
+
+          const reasonNodes = fs.reasons.map(r => el('span', { class: 'badge teal', style: 'margin-right:3px;' }, r));
+          const socd = hasSocd(fs.buttonMask);
+          if (socd.length) reasonNodes.unshift(el('span', { class: 'badge err', style: 'margin-right:3px;' }, `SOCD ${socd.join(',')}`));
+
+          tb.appendChild(el('tr', { class: anyChg ? 'row-changed' : '' },
+            el('td', { class: 'mono', style: 'font-weight:700;' }, fs.newNum === i + 1 ? `#${i + 1}` : `#${i + 1}→${fs.newNum}`),
+            el('td', { class: 'mono', style: 'font-weight:600;' },
+              maskChg ? [el('span', { class: 'diff-old' }, formatMask(os.buttonMask)), el('span', { class: 'diff-new' }, formatMask(fs.buttonMask))] : formatMask(fs.buttonMask)
+            ),
+            el('td', { class: 'num' }, fmtCell(os.duration, fs.duration)),
+            el('td', { class: 'num' }, fmtCell(os.waitDuration, fs.waitDuration)),
+            el('td', { class: 'num' }, `${fmtFrames(fs.cumUs, fUs)}`),
+            el('td', {}, reasonNodes.length ? reasonNodes : el('span', { style: 'color:var(--text-dim);font-size:11px;' }, 'OK'))
+          ));
+        });
+      }
+
+      function renderTimeline(rep, opts) {
+        const wrap = $('timelineWrap');
+        wrap.textContent = '';
+        const fUs = rep.fUs;
+        const maxUs = Math.max(rep.origCumUs, rep.fixedCumUs, fUs);
+        const totalFrames = maxUs / fUs;
+        const pxPerFrame = totalFrames > 140 ? 6 : (totalFrames > 70 ? 10 : 16);
+
+        const buildRow = (label, steps, isFixed) => {
+          const track = el('div', { class: 'tl-track' });
+          let cum = 0;
+          steps.forEach((s, i) => {
+            const dW = Math.max(s.duration > 0 ? 4 : 0, Math.round((s.duration / fUs) * pxPerFrame));
+            const wW = Math.max(s.waitDuration > 0 ? 3 : 0, Math.round((s.waitDuration / fUs) * pxPerFrame));
+            const dDrift = Math.abs((cum + s.duration) - Math.round((cum + s.duration) / fUs) * fUs);
+            const wDrift = Math.abs((cum + s.duration + s.waitDuration) - Math.round((cum + s.duration + s.waitDuration) / fUs) * fUs);
+            cum += s.duration + s.waitDuration;
+
+            if (s.duration > 0) {
+              let cls = 'tl-seg hold';
+              if (hasSocd(s.buttonMask).length) cls += ' socd';
+              else if (!isFixed && dDrift > 50) cls += ' offgrid';
+              else if (!isFixed && s.buttonMask !== 0 && s.duration < Math.round(opts.minHoldFrames * fUs * 0.92)) cls += ' short';
+              else if (isFixed && s.reasons && s.reasons.length) cls += ' fixed';
+              const txt = dW >= 24 ? `#${i + 1}` : '';
+              track.appendChild(el('div', {
+                class: cls,
+                style: `width:${dW}px;`,
+                title: `Step #${i + 1}: ${formatMask(s.buttonMask)} · Hold ${s.duration} µs (${fmtFrames(s.duration, fUs)})`
+              }, txt));
+            }
+            if (s.waitDuration > 0) {
+              let cls = 'tl-seg wait';
+              if (!isFixed && wDrift > 50) cls += ' offgrid';
+              track.appendChild(el('div', {
+                class: cls,
+                style: `width:${wW}px;`,
+                title: `Step #${i + 1}: Wait ${s.waitDuration} µs (${fmtFrames(s.waitDuration, fUs)})`
+              }));
+            }
+          });
+          return el('div', { class: 'tl-row' },
+            el('span', { class: 'tl-lbl' }, label),
+            track,
+            el('span', { class: 'mono', style: 'font-size:11px;color:var(--text-muted);' }, `${fmtFrames(cum, fUs)}`)
+          );
+        };
+
+        wrap.append(
+          buildRow('VORHER', rep.origSteps, false),
+          buildRow('NACHHER', rep.fixedSteps, true)
+        );
+      }
+
+      // ===== TIMING-SWEEP ENGINE =====
+      function getSweepBaseMacro() {
+        if (!state.macroList.length) return null;
+        if ($('swSource').value === 'fixed' && state.lastReport?.fixedSlot) {
+          return clone(state.lastReport.fixedSlot);
+        }
+        return clone(state.macroList[state.slotIdx] || makeEmptySlot());
+      }
+
+      function populateSweepSteps() {
+        const sel = $('swStep');
+        const prev = sel.value;
+        sel.textContent = '';
+        const base = getSweepBaseMacro();
+        const steps = Array.isArray(base?.macroInputs) ? base.macroInputs : [];
+        $('badgeSweepBase').textContent = base ? `Basis: Slot #${state.slotIdx + 1} (${base.macroLabel || 'Unbenannt'} · ${$('swSource').value === 'fixed' ? 'Fix' : 'Original'})` : 'Basis: —';
+        $('btnGenSweep').disabled = steps.length === 0;
+
+        if (!steps.length) {
+          sel.appendChild(el('option', { value: '' }, 'Keine Steps im Slot'));
+          updateSweepPreviewBadge();
+          return;
+        }
+        const fUs = frameUsForHz($('optHz').value);
+        steps.forEach((s, i) => {
+          const lbl = `#${i + 1} · ${formatMask(s.buttonMask)} · Hold ${fmtFrames(s.duration || 0, fUs)} · Wait ${fmtFrames(s.waitDuration || 0, fUs)}`;
+          sel.appendChild(el('option', { value: String(i) }, lbl));
+        });
+        if (prev !== '' && Number(prev) < steps.length) sel.value = prev;
+        else {
+          // Pick a step with waitDuration > 0 if available
+          const withWait = steps.findIndex(s => (s.waitDuration || 0) > 0);
+          sel.value = String(withWait >= 0 ? withWait : 0);
+        }
+        updateSweepPreviewBadge();
+      }
+
+      function computeOffsets() {
+        const minF = Number($('swMin').value);
+        const maxF = Number($('swMax').value);
+        const inc = Math.max(0.5, Number($('swInc').value) || 1);
+        if (!Number.isFinite(minF) || !Number.isFinite(maxF) || minF > maxF) return [];
+        const out = [];
+        for (let x = minF; x <= maxF + 1e-6; x += inc) {
+          out.push(Math.round(x * 10) / 10);
+          if (out.length >= 24) break;
+        }
+        return out;
+      }
+
+      function updateSweepPreviewBadge() {
+        const offs = computeOffsets();
+        const cap = Number($('swCap').value) || 16;
+        $('badgeSweepPreview').textContent = `${offs.length} Variant${offs.length === 1 ? 'e' : 'en'} (max. ${cap} Slots)`;
+        $('badgeSweepPreview').className = offs.length > cap ? 'badge warn' : 'badge';
+      }
+
+      function generateSweep() {
+        const base = getSweepBaseMacro();
+        if (!base || !Array.isArray(base.macroInputs) || !base.macroInputs.length) {
+          toast('Keine Steps im Basis-Slot.');
+          return;
+        }
+        const stepIdx = Number($('swStep').value) || 0;
+        const param = $('swParam').value;
+        const hz = $('optHz').value;
+        const fUs = frameUsForHz(hz);
+        const cap = Number($('swCap').value) || 16;
+        const startSlot = Math.max(1, Math.min(cap, Number($('swStartSlot').value) || 1));
+        const skipUsed = $('swSkipUsed').checked;
+        const trigMode = $('swTriggerMode').value;
+        const tpl = $('swLabelTpl').value || '{name} [{off}]';
+        const offs = computeOffsets();
+
+        if (!offs.length) {
+          toast('Ungültiger Frame-Bereich (Von muss <= Bis sein).');
+          return;
+        }
+
+        // Choose target slots (0-based)
+        const targetSlots = [];
+        for (let idx = startSlot - 1; idx < cap && targetSlots.length < offs.length; idx++) {
+          const existing = state.macroList[idx];
+          if (skipUsed && isSlotUsed(existing) && idx !== state.slotIdx) continue;
+          targetSlots.push(idx);
+        }
+
+        const baseName = (base.macroLabel || `Slot${state.slotIdx + 1}`).trim();
+        const origStep = base.macroInputs[stepIdx];
+        const variants = [];
+
+        targetSlots.forEach((slot0, i) => {
+          const off = offs[i];
+          const deltaUs = Math.round(off * fUs);
+          const m = clone(base);
+          m.enabled = true;
+          const st = m.macroInputs[stepIdx];
+          let origVal = 0;
+          let newVal = 0;
+          let clamped = false;
+
+          if (param === 'wait') {
+            origVal = Number(origStep.waitDuration) || 0;
+            newVal = origVal + deltaUs;
+            if (newVal < 0) { newVal = 0; clamped = true; }
+            st.waitDuration = newVal;
+          } else if (param === 'duration') {
+            origVal = Number(origStep.duration) || 0;
+            newVal = origVal + deltaUs;
+            const minD = origVal > 0 ? Math.round(fUs) : 0;
+            if (newVal < minD) { newVal = minD; clamped = true; }
+            st.duration = newVal;
+          } else {
+            origVal = (Number(origStep.duration) || 0) + (Number(origStep.waitDuration) || 0);
+            let nd = (Number(origStep.duration) || 0) + deltaUs;
+            let nw = (Number(origStep.waitDuration) || 0) + deltaUs;
+            const minD = (Number(origStep.duration) || 0) > 0 ? Math.round(fUs) : 0;
+            if (nd < minD) { nd = minD; clamped = true; }
+            if (nw < 0) { nw = 0; clamped = true; }
+            st.duration = nd;
+            st.waitDuration = nw;
+            newVal = nd + nw;
+          }
+
+          const offStr = fmtOffset(off);
+          const lbl = tpl.replace(/\{name\}/g, baseName).replace(/\{off\}/g, offStr).slice(0, 64);
+          m.macroLabel = lbl;
+
+          let trigger = Number(base.macroTriggerButton) || 0;
+          if (trigMode === 'none') trigger = 0;
+          else if (trigMode === 'auto') trigger = AUTO_TRIGGERS[i % AUTO_TRIGGERS.length];
+          m.useMacroTriggerButton = trigger !== 0;
+          m.macroTriggerButton = trigger;
+
+          const totalUs = m.macroInputs.reduce((a, l) => a + (Number(l.duration) || 0) + (Number(l.waitDuration) || 0), 0);
+          variants.push({
+            id: `v_${i}`,
+            offset: off,
+            targetSlot: slot0,
+            label: lbl,
+            trigger,
+            origVal,
+            newVal,
+            clamped,
+            totalUs,
+            overwrites: isSlotUsed(state.macroList[slot0]),
+            hit: null,
+            macro: m
+          });
+        });
+
+        state.sweep = {
+          baseSlotIdx: state.slotIdx,
+          baseMacro: base,
+          stepIdx,
+          param,
+          hz,
+          variants
+        };
+
+        renderSweep();
+        if (variants.length < offs.length) {
+          toast(`Nur ${variants.length} von ${offs.length} Varianten passten in ${cap} Slots.`);
+        } else {
+          toast(`${variants.length} Sweep-Varianten erzeugt.`);
+        }
+      }
+
+      function computeSweetSpot(variants) {
+        if (!variants.length) return null;
+        let bestStart = -1, bestLen = 0, bestDist = Infinity;
+        let curStart = -1, curLen = 0;
+        let totalHits = 0, totalMiss = 0, hitRuns = 0;
+
+        variants.forEach((v, i) => {
+          if (v.hit === 'hit') {
+            totalHits++;
+            if (curStart === -1) { curStart = i; curLen = 1; hitRuns++; }
+            else curLen++;
+            const midOff = (variants[curStart].offset + variants[i].offset) / 2;
+            const dist = Math.abs(midOff);
+            if (curLen > bestLen || (curLen === bestLen && dist < bestDist)) {
+              bestStart = curStart;
+              bestLen = curLen;
+              bestDist = dist;
+            }
+          } else {
+            if (v.hit === 'miss') totalMiss++;
+            curStart = -1;
+            curLen = 0;
+          }
+        });
+
+        if (bestStart === -1) {
+          return { found: false, totalHits, totalMiss, hitRuns };
+        }
+        const bestEnd = bestStart + bestLen - 1;
+        // Pick exact middle element; for even run, pick the one closer to offset 0
+        const midFloat = (bestStart + bestEnd) / 2;
+        let midIdx = Math.floor(midFloat);
+        if (bestLen % 2 === 0) {
+          const i1 = midIdx, i2 = midIdx + 1;
+          midIdx = Math.abs(variants[i2].offset) < Math.abs(variants[i1].offset) ? i2 : i1;
+        }
+        const winSpanF = variants[bestEnd].offset - variants[bestStart].offset;
+        return {
+          found: true,
+          bestStart,
+          bestEnd,
+          bestLen,
+          midIdx,
+          winner: variants[midIdx],
+          winSpanF,
+          totalHits,
+          totalMiss,
+          hitRuns
+        };
+      }
+
+      function renderSweep() {
+        const vs = state.sweep.variants;
+        const fUs = frameUsForHz(state.sweep.hz || $('optHz').value);
+        $('tabBadgeSweep').textContent = String(vs.length);
+        $('btnExportSweep').disabled = vs.length === 0;
+        $('btnPushSweep').disabled = vs.length === 0;
+        $('btnResetHits').disabled = vs.length === 0;
+
+        const swRes = computeSweetSpot(vs);
+        $('btnApplySweet').disabled = !(swRes && swRes.found);
+
+        // Hit strip
+        const strip = $('hitStrip');
+        strip.textContent = '';
+        if (!vs.length) {
+          strip.appendChild(el('div', { class: 'sub' }, 'Erzeuge zuerst einen Sweep und klicke auf die Varianten (Treffer / Drop).'));
+          $('sweetKpis').style.display = 'none';
+          $('sweetWarn').style.display = 'none';
+        } else {
+          vs.forEach((v, i) => {
+            const isSweet = swRes && swRes.found && swRes.midIdx === i;
+            let cls = 'hit-cell';
+            if (v.hit === 'hit') cls += ' hit';
+            else if (v.hit === 'miss') cls += ' miss';
+            if (isSweet) cls += ' sweet';
+            strip.appendChild(el('button', {
+              type: 'button',
+              class: cls,
+              title: `Klick wechselt: Ungetestet → Treffer → Drop`,
+              onclick: () => {
+                v.hit = v.hit === null ? 'hit' : (v.hit === 'hit' ? 'miss' : null);
+                renderSweep();
+              }
+            },
+              el('span', { class: 'hit-cell-off' }, fmtOffset(v.offset)),
+              el('span', { class: 'hit-cell-slot' }, `Slot #${v.targetSlot + 1}`),
+              el('span', { class: 'hit-cell-st', style: v.hit === 'hit' ? 'color:var(--ok);' : (v.hit === 'miss' ? 'color:var(--err);' : 'color:var(--text-dim);') },
+                isSweet ? '★ SWEET' : (v.hit === 'hit' ? '✓ HIT' : (v.hit === 'miss' ? '✕ DROP' : '—'))
+              )
+            ));
+          });
+
+          $('sweetKpis').style.display = 'grid';
+          if (swRes && swRes.found) {
+            const w = swRes.winner;
+            $('swKpiBest').textContent = `${fmtOffset(w.offset)} (Slot #${w.targetSlot + 1})`;
+            $('swKpiBestSub').textContent = `${w.newVal} µs (${fmtFrames(w.newVal, fUs)})`;
+            const stability = swRes.bestLen >= 3 ? 'Stabil (guter Puffer)' : (swRes.bestLen === 2 ? 'Mittel (knapp)' : 'Eng (1-Frame-Fenster)');
+            $('swKpiWin').textContent = `${swRes.bestLen} Slot${swRes.bestLen === 1 ? '' : 's'} (${fmtOffset(vs[swRes.bestStart].offset)} … ${fmtOffset(vs[swRes.bestEnd].offset)})`;
+            $('swKpiWinSub').textContent = stability;
+          } else {
+            $('swKpiBest').textContent = 'Noch kein Treffer';
+            $('swKpiBestSub').textContent = 'Markiere mindestens einen Slot mit ✓';
+            $('swKpiWin').textContent = '—';
+            $('swKpiWinSub').textContent = '—';
+          }
+          $('swKpiCnt').textContent = `${swRes.totalHits + swRes.totalMiss} / ${vs.length}`;
+          $('swKpiCntSub').textContent = `${swRes.totalHits} Treffer · ${swRes.totalMiss} Drops`;
+
+          const warnBox = $('sweetWarn');
+          if (swRes && swRes.hitRuns > 1) {
+            warnBox.style.display = 'block';
+            warnBox.textContent = `Hinweis: Deine Treffer sind unterbrochen (${swRes.hitRuns} getrennte Bereiche). Das deutet auf Jitter, Debounce oder schwankendes Spiel-Timing hin — der Sweet Spot liegt in der Mitte des breitesten zusammenhängenden Blocks.`;
+          } else {
+            warnBox.style.display = 'none';
+          }
+        }
+
+        // Table
+        const tb = $('sweepTbody');
+        tb.textContent = '';
+        if (!vs.length) {
+          tb.appendChild(el('tr', {}, el('td', { colspan: 8, class: 'sub', style: 'padding:14px;text-align:center;' }, 'Noch kein Sweep erzeugt.')));
+          return;
+        }
+
+        vs.forEach((v, i) => {
+          const isSweet = swRes && swRes.found && swRes.midIdx === i;
+          const trigSel = el('select', { class: 'select sm mono' },
+            el('option', { value: '0', selected: v.trigger === 0 }, '0 (Aus)'),
+            ...BTN_BITS.map(b => el('option', { value: String(b[0]), selected: v.trigger === b[0] }, formatMask(b[0])))
+          );
+          trigSel.addEventListener('change', () => {
+            v.trigger = Number(trigSel.value) || 0;
+            v.macro.useMacroTriggerButton = v.trigger !== 0;
+            v.macro.macroTriggerButton = v.trigger;
+          });
+
+          const tri = el('div', { class: 'tri-group' },
+            el('button', { type: 'button', class: `tri-btn${v.hit === 'hit' ? ' on-hit' : ''}`, onclick: () => { v.hit = 'hit'; renderSweep(); } }, '✓ Hit'),
+            el('button', { type: 'button', class: `tri-btn${v.hit === 'miss' ? ' on-miss' : ''}`, onclick: () => { v.hit = 'miss'; renderSweep(); } }, '✕ Drop'),
+            el('button', { type: 'button', class: `tri-btn${v.hit === null ? ' on-none' : ''}`, onclick: () => { v.hit = null; renderSweep(); } }, '—')
+          );
+
+          tb.appendChild(el('tr', { class: isSweet ? 'row-sweet' : '' },
+            el('td', { class: 'mono', style: 'font-weight:700;' }, `#${v.targetSlot + 1}${isSweet ? ' ★' : ''}`),
+            el('td', { style: 'max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, v.label),
+            el('td', { class: 'num', style: 'font-weight:700;' }, fmtOffset(v.offset)),
+            el('td', {}, trigSel),
+            el('td', { class: 'num' }, `${v.newVal} µs (${fmtFrames(v.newVal, fUs)})${v.clamped ? ' *' : ''}`),
+            el('td', { class: 'num' }, fmtFrames(v.totalUs, fUs)),
+            el('td', {}, v.overwrites ? el('span', { class: 'badge warn' }, 'Überschreibt') : el('span', { class: 'badge ok' }, 'Frei')),
+            el('td', {}, tri)
+          ));
+        });
+      }
+
+      function buildSweepMacroList() {
+        const cap = Math.max(Number($('swCap').value) || 16, state.macroList.length);
+        const list = [];
+        for (let i = 0; i < cap; i++) {
+          list.push(clone(state.macroList[i] || makeEmptySlot()));
+        }
+        for (const v of state.sweep.variants) {
+          if (v.targetSlot >= 0 && v.targetSlot < list.length) {
+            list[v.targetSlot] = clone(v.macro);
+          }
+        }
+        return list;
+      }
+
+      // ===== UI SYNC =====
+      function populateSlotSelect() {
+        const sel = $('selSlot');
+        sel.textContent = '';
+        if (!state.macroList.length) {
+          sel.disabled = true;
+          sel.appendChild(el('option', { value: '' }, 'Keine Slots'));
+          return;
+        }
+        sel.disabled = false;
+        state.macroList.forEach((s, i) => {
+          const cnt = Array.isArray(s?.macroInputs) ? s.macroInputs.length : 0;
+          const lbl = (s?.macroLabel || '').trim() || 'Leer';
+          const tag = s?.enabled ? '●' : '○';
+          sel.appendChild(el('option', { value: String(i) }, `${tag} Slot #${i + 1}: ${lbl} (${cnt})`));
+        });
+        sel.value = String(state.slotIdx);
+      }
+
+      function updateGlobalButtons() {
+        const has = state.macroList.length > 0;
+        $('btnRestoreOrig').disabled = !has;
+        $('btnExportAll').disabled = !has;
+        $('btnPushLive').disabled = !has;
+        $('badgeSource').textContent = has ? `${state.sourceName} · ${state.format}` : 'Keine Datei';
+        $('badgeSource').className = has ? 'badge accent' : 'badge';
+        $('lblBridge').textContent = `Bridge: ${bridgeBase}`;
+      }
+
+      async function pushMacroListLive(list, label) {
+        const payload = buildMacroAddonPayload(list);
+        try {
+          const r = await fetch(`${bridgeBase}/api/setMacroAddonOptions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!r.ok) {
+            const txt = await r.text().catch(() => '');
+            throw new Error(`HTTP ${r.status}${txt ? ' — ' + txt.slice(0, 80) : ''}`);
+          }
+          toast(`${label} erfolgreich ans Board gesendet!`);
+        } catch (err) {
+          toast(`Live-Send fehlgeschlagen: ${err.message}`);
+        }
+      }
+
+      function buildDemoData() {
+        return {
+          macroPin: -1,
+          macroBoardLedEnabled: true,
+          macroList: [
+            {
+              enabled: true,
+              exclusive: true,
+              interruptible: true,
+              showFrames: true,
+              macroType: 1,
+              useMacroTriggerButton: true,
+              macroTriggerPin: -1,
+              macroTriggerButton: 32,
+              macroLabel: 'Demo MK11/DBFZ (fehlerhaft)',
+              macroInputs: [
+                { buttonMask: 524288, duration: 15800, waitDuration: 0 },      // 1f jitter + dash missing gap
+                { buttonMask: 524288, duration: 16200, waitDuration: 34500 },  // off-grid wait
+                { buttonMask: 0, duration: 0, waitDuration: 0 },               // empty step
+                { buttonMask: 131072, duration: 16666, waitDuration: 0 },      // ↓ (DBFZ missing ↘)
+                { buttonMask: 524292, duration: 16666, waitDuration: 51200 },  // →+B3 (off-grid)
+                { buttonMask: 8, duration: 150000, waitDuration: 33332 },      // MK long hold (9f)
+                { buttonMask: 262144 | 524288 | 1, duration: 33332, waitDuration: 0 } // SOCD L+R!
+              ]
+            },
+            makeEmptySlot(), makeEmptySlot(), makeEmptySlot(),
+            makeEmptySlot(), makeEmptySlot(), makeEmptySlot(),
+            makeEmptySlot(), makeEmptySlot(), makeEmptySlot()
+          ]
+        };
+      }
+
+      // ===== EVENTS =====
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            const on = b.dataset.tab === tab;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === `pane-${tab}`));
+        });
+      });
+
+      $('btnLoadStudio').addEventListener('click', () => {
+        try {
+          const raw = localStorage.getItem(STUDIO_KEY);
+          if (!raw) { toast('Kein Makro-Studio-Stand im Browser gefunden.'); return; }
+          const parsed = JSON.parse(raw);
+          const list = parsed?.editor?.macroList;
+          if (!Array.isArray(list) || !list.length) { toast('Keine Slots im Makro-Studio.'); return; }
+          loadParsedData({ macroPin: parsed?.editor?.macroPin ?? -1, macroList: list }, 'Makro-Studio');
+        } catch (err) { toast(`Studio-Fehler: ${err.message}`); }
+      });
+
+      $('btnLoadLive').addEventListener('click', async () => {
+        try {
+          const r = await fetch(`${bridgeBase}/api/getMacroAddonOptions`, { cache: 'no-store' });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = await r.json();
+          loadParsedData(d, 'Live-Controller');
+        } catch (err) {
+          toast(`Bridge nicht erreichbar (${err.message})`);
+        }
+      });
+
+      $('btnLoadFile').addEventListener('click', () => { $('fileInput').value = ''; $('fileInput').click(); });
+      $('fileInput').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try { loadParsedData(JSON.parse(await f.text()), f.name); }
+        catch (err) { toast(`JSON-Fehler: ${err.message}`); }
+      });
+
+      const lc = $('loaderCard');
+      lc.addEventListener('dragover', e => { e.preventDefault(); lc.classList.add('drop-over'); });
+      lc.addEventListener('dragleave', () => lc.classList.remove('drop-over'));
+      lc.addEventListener('drop', async e => {
+        e.preventDefault(); lc.classList.remove('drop-over');
+        const f = e.dataTransfer?.files?.[0];
+        if (!f) return;
+        try { loadParsedData(JSON.parse(await f.text()), f.name); }
+        catch (err) { toast(`JSON-Fehler: ${err.message}`); }
+      });
+
+      $('btnPasteJson').addEventListener('click', () => { $('pasteTa').value = ''; $('pasteBackdrop').classList.add('open'); $('pasteTa').focus(); });
+      $('btnClosePaste').addEventListener('click', () => $('pasteBackdrop').classList.remove('open'));
+      $('btnCancelPaste').addEventListener('click', () => $('pasteBackdrop').classList.remove('open'));
+      $('pasteBackdrop').addEventListener('click', e => { if (e.target === $('pasteBackdrop')) $('pasteBackdrop').classList.remove('open'); });
+      $('btnConfirmPaste').addEventListener('click', () => {
+        try {
+          const ok = loadParsedData(JSON.parse($('pasteTa').value), 'Eingefügt');
+          if (ok) $('pasteBackdrop').classList.remove('open');
+        } catch (err) { toast(`JSON-Fehler: ${err.message}`); }
+      });
+
+      $('btnLoadDemo').addEventListener('click', () => loadParsedData(buildDemoData(), 'Demo'));
+
+      $('selSlot').addEventListener('change', () => {
+        state.slotIdx = Number($('selSlot').value) || 0;
+        runDoctor();
+        populateSweepSteps();
+      });
+
+      $('selNotation').addEventListener('change', () => {
+        state.notation = $('selNotation').value;
+        runDoctor();
+        populateSweepSteps();
+        renderSweep();
+      });
+
+      $('btnRestoreOrig').addEventListener('click', () => {
+        state.macroList = clone(state.origMacroList);
+        populateSlotSelect();
+        runDoctor();
+        populateSweepSteps();
+        toast('Originalstand wiederhergestellt.');
+      });
+
+      $('btnExportAll').addEventListener('click', () => {
+        downloadJson(wrapForExport(state.macroList), `${slug(state.sourceName)}_fixed.json`);
+        toast('JSON exportiert.');
+      });
+
+      $('btnPushLive').addEventListener('click', () => {
+        if (!confirm(`Alle ${state.macroList.length} Slots an ${bridgeBase}/api/setMacroAddonOptions senden?`)) return;
+        pushMacroListLive(state.macroList, 'Makro-Liste');
+      });
+
+      // Doctor option listeners
+      ['optHz', 'optProfile', 'optIdentical', 'optSocd', 'optBresenham', 'optDropEmpty', 'optMinHold', 'optMinHoldVal', 'optCompensate', 'optGapVal', 'optMaxLines'].forEach(id => {
+        $(id).addEventListener('change', () => {
+          runDoctor();
+          populateSweepSteps();
+        });
+      });
+
+      $('btnApplySlot').addEventListener('click', () => {
+        if (!state.lastReport) return;
+        state.macroList[state.slotIdx] = clone(state.lastReport.fixedSlot);
+        populateSlotSelect();
+        runDoctor();
+        populateSweepSteps();
+        toast(`Fix auf Slot #${state.slotIdx + 1} angewendet.`);
+      });
+
+      $('btnApplyAllSlots').addEventListener('click', () => {
+        const opts = getDoctorOpts();
+        let fixedSlots = 0;
+        state.macroList = state.macroList.map(s => {
+          if (!Array.isArray(s?.macroInputs) || !s.macroInputs.length) return s;
+          const r = analyzeAndFix(s, opts);
+          if (r.changedCount > 0) fixedSlots++;
+          return r.fixedSlot;
+        });
+        populateSlotSelect();
+        runDoctor();
+        populateSweepSteps();
+        toast(`${fixedSlots} Slot(s) automatisch bereinigt.`);
+      });
+
+      $('btnSendToSweep').addEventListener('click', () => {
+        $('swSource').value = 'fixed';
+        populateSweepSteps();
+        document.querySelector('.tab-btn[data-tab="sweep"]').click();
+        toast('Gefixter Slot an Timing-Sweep übergeben.');
+      });
+
+      $('btnExportSlot').addEventListener('click', () => {
+        const slot = state.lastReport?.fixedSlot || state.macroList[state.slotIdx];
+        if (!slot) return;
+        downloadJson(slot, `slot${state.slotIdx + 1}_${slug(slot.macroLabel)}_fixed.json`);
+        toast(`Slot #${state.slotIdx + 1} exportiert.`);
+      });
+
+      // Sweep listeners
+      $('swSource').addEventListener('change', populateSweepSteps);
+      ['swMin', 'swMax', 'swInc', 'swCap'].forEach(id => $(id).addEventListener('input', updateSweepPreviewBadge));
+      $('btnGenSweep').addEventListener('click', generateSweep);
+      $('btnResetHits').addEventListener('click', () => {
+        state.sweep.variants.forEach(v => { v.hit = null; });
+        renderSweep();
+      });
+
+      $('btnApplySweet').addEventListener('click', () => {
+        const swRes = computeSweetSpot(state.sweep.variants);
+        if (!swRes || !swRes.found) return;
+        const w = swRes.winner;
+        const idx = state.sweep.baseSlotIdx;
+        const restored = clone(w.macro);
+        // Restore original label & trigger of base slot
+        restored.macroLabel = state.sweep.baseMacro?.macroLabel || '';
+        restored.macroTriggerButton = state.sweep.baseMacro?.macroTriggerButton ?? 0;
+        restored.useMacroTriggerButton = state.sweep.baseMacro?.useMacroTriggerButton ?? true;
+        state.macroList[idx] = restored;
+        state.slotIdx = idx;
+        populateSlotSelect();
+        runDoctor();
+        populateSweepSteps();
+        toast(`Sweet Spot (${fmtOffset(w.offset)}) in Slot #${idx + 1} übernommen!`);
+      });
+
+      $('btnExportSweep').addEventListener('click', () => {
+        const list = buildSweepMacroList();
+        const name = slug(state.sweep.baseMacro?.macroLabel || 'combo');
+        downloadJson(buildMacroAddonPayload(list), `sweep_${name}_step${state.sweep.stepIdx + 1}.json`);
+        toast('Sweep-Pack exportiert.');
+      });
+
+      $('btnPushSweep').addEventListener('click', () => {
+        const list = buildSweepMacroList();
+        const ov = state.sweep.variants.filter(v => v.overwrites).map(v => `#${v.targetSlot + 1}`);
+        const msg = `Sweep-Pack (${state.sweep.variants.length} Varianten) an ${bridgeBase} senden?` +
+          (ov.length ? `\n\nAchtung: Überschreibt belegte Slots: ${ov.join(', ')}` : '');
+        if (!confirm(msg)) return;
+        pushMacroListLive(list, 'Sweep-Pack');
+      });
+
+      // Theme & Hub postMessage
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+      $('btnTheme').addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem(THEME_KEY, next);
+      });
+
+      window.addEventListener('message', (ev) => {
+        const m = ev.data;
+        if (!m || typeof m !== 'object') return;
+        if (m.type === 'gp2040:bridge-config' && m.baseUrl) {
+          bridgeBase = String(m.baseUrl).replace(/\/+$/, '');
+          $('lblBridge').textContent = `Bridge: ${bridgeBase}`;
+        }
+        if (m.type === 'gp2040:theme-change' && m.theme) {
+          document.documentElement.dataset.theme = m.theme === 'light' ? 'light' : 'dark';
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') $('pasteBackdrop').classList.remove('open');
+      });
+
+      if (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1') {
+        document.documentElement.classList.add('in-iframe');
+      }
+
+      // ===== INIT =====
+      updateGlobalButtons();
+      updateSweepPreviewBadge();
+      if (localStorage.getItem(STUDIO_KEY)) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STUDIO_KEY));
+          if (Array.isArray(parsed?.editor?.macroList) && parsed.editor.macroList.length) {
+            loadParsedData({ macroPin: parsed?.editor?.macroPin ?? -1, macroList: parsed.editor.macroList }, 'Makro-Studio');
+            return;
+          }
+        } catch {}
+      }
+      runDoctor();
+    })();
+  </script>
+</body>
+</html>

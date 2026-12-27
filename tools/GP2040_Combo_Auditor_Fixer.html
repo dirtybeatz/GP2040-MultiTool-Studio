@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GP2040-CE Combo Auditor &amp; Fixer (MK11 / MKXL)</title>
+<style>
+  :root {
+    --bg: #0d1017;
+    --bg2: #141923;
+    --bg3: #1b2230;
+    --border: #283142;
+    --border-hi: #3b4861;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --green: #10b981;
+    --green-dim: rgba(16, 185, 129, 0.15);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.15);
+    --red: #f43f5e;
+    --red-dim: rgba(244, 63, 94, 0.15);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.15);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.45;
+  }
+  button, input, select {
+    font-family: inherit; font-size: 13px; color: var(--text);
+  }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: var(--bg3);
+    padding: 7px 12px; border-radius: 7px; font-weight: 500;
+    transition: background .15s, border-color .15s, opacity .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover:not(:disabled) { background: #242d3f; border-color: var(--border-hi); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+  button.primary:hover:not(:disabled) { background: #0369a1; }
+  button.success { background: #059669; border-color: #10b981; color: #fff; }
+  button.success:hover:not(:disabled) { background: #047857; }
+  button.danger { background: rgba(244,63,94,.16); border-color: rgba(244,63,94,.45); color: #fda4af; }
+  button.danger:hover:not(:disabled) { background: rgba(244,63,94,.28); }
+  button.sm { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+  input[type="text"], input[type="number"], select {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 10px; outline: none;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: var(--accent); }
+  input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+  header {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 14px 22px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff;
+    letter-spacing: -.5px;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  main { max-width: 1560px; margin: 0 auto; padding: 18px 22px 48px; }
+
+  .dropzone {
+    border: 2px dashed var(--border-hi); border-radius: 12px;
+    background: linear-gradient(180deg, rgba(56,189,248,.04), rgba(20,25,35,.6));
+    padding: 26px 20px; text-align: center; transition: .15s;
+    margin-bottom: 16px;
+  }
+  .dropzone.dragover {
+    border-color: var(--accent); background: rgba(56,189,248,.12);
+    transform: scale(1.003);
+  }
+  .dropzone h2 { margin: 0 0 6px; font-size: 15px; }
+  .dropzone p { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+  .drop-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .status-line {
+    margin-top: 10px; font-size: 12px; color: var(--accent); min-height: 16px;
+  }
+
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi.err .val { color: var(--red); }
+  .kpi.warn .val { color: var(--amber); }
+  .kpi.ok .val { color: var(--green); }
+  .kpi.info .val { color: var(--accent); }
+
+  .tabs {
+    display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    border-radius: 0; padding: 9px 14px; color: var(--muted); font-weight: 600;
+  }
+  .tab:hover { color: var(--text); background: transparent; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .panel {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 14px;
+  }
+  .panel-title {
+    font-size: 13px; font-weight: 700; margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .fix-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 8px 16px; margin-bottom: 12px;
+  }
+  .fix-opt {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px;
+    border-radius: 7px; background: var(--bg3); border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .fix-opt:hover { border-color: var(--border-hi); }
+  .fix-opt span { font-size: 12.5px; }
+  .fix-opt small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .fix-params {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+  .fix-params label { display: inline-flex; align-items: center; gap: 6px; }
+  .fix-params input[type="number"] { width: 64px; padding: 4px 6px; text-align: center; }
+
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
+  }
+  .filters input[type="text"] { flex: 1; min-width: 210px; }
+  .filters select { min-width: 130px; }
+
+  .split {
+    display: grid; grid-template-columns: 1fr 480px; gap: 14px; align-items: start;
+  }
+  @media (max-width: 1150px) {
+    .split { grid-template-columns: 1fr; }
+  }
+
+  .table-wrap {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: auto; max-height: 68vh;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    position: sticky; top: 0; z-index: 5; background: var(--bg3);
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border);
+    font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted);
+    white-space: nowrap;
+  }
+  td {
+    padding: 7px 10px; border-bottom: 1px solid rgba(40,49,66,.55);
+    vertical-align: middle;
+  }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: rgba(56,189,248,.06); }
+  tbody tr.selected { background: rgba(56,189,248,.14); }
+  .fname {
+    font-family: var(--mono); font-size: 11.5px; word-break: break-all; max-width: 340px;
+  }
+  .subpath { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  .badge {
+    display: inline-block; padding: 2px 6px; border-radius: 5px;
+    font-size: 10.5px; font-weight: 600; white-space: nowrap; margin: 1px 2px 1px 0;
+  }
+  .b-err { background: var(--red-dim); color: #fda4af; border: 1px solid rgba(244,63,94,.3); }
+  .b-warn { background: var(--amber-dim); color: #fcd34d; border: 1px solid rgba(245,158,11,.3); }
+  .b-ok { background: var(--green-dim); color: #6ee7b7; border: 1px solid rgba(16,185,129,.3); }
+  .b-info { background: var(--accent-dim); color: #7dd3fc; border: 1px solid rgba(56,189,248,.3); }
+  .b-mk11 { background: var(--purple-dim); color: #c4b5fd; }
+  .b-mkxl { background: var(--accent-dim); color: #7dd3fc; }
+  .b-other { background: rgba(139,155,180,.15); color: var(--muted); }
+
+  .inspector {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; position: sticky; top: 78px; max-height: 82vh; overflow: auto;
+  }
+  .inspector .empty {
+    text-align: center; padding: 48px 16px; color: var(--muted); font-size: 13px;
+  }
+  .meta-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px; margin-bottom: 10px;
+  }
+  .meta-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .meta-row:last-child { margin-bottom: 0; }
+  .meta-row .k { color: var(--muted); }
+  .meta-row .v { font-family: var(--mono); text-align: right; word-break: break-all; }
+
+  .step-table { font-size: 12px; margin-top: 8px; }
+  .step-table th { position: static; padding: 6px; font-size: 10px; }
+  .step-table td { padding: 4px 5px; font-family: var(--mono); }
+  .step-table input[type="number"] {
+    width: 52px; padding: 3px 4px; font-size: 11.5px; text-align: center; font-family: var(--mono);
+  }
+  .step-changed { background: rgba(16,185,129,.12); }
+  .step-added { background: rgba(56,189,248,.16); }
+  .step-tag {
+    font-family: var(--mono); font-weight: 700; padding: 2px 5px; border-radius: 4px;
+    background: var(--bg3); font-size: 11px; display: inline-block;
+  }
+  .step-tag.dash { background: var(--accent-dim); color: #7dd3fc; }
+  .step-tag.amp { background: var(--amber-dim); color: #fcd34d; }
+  .step-tag.tp { background: var(--purple-dim); color: #c4b5fd; }
+  .step-tag.fb { background: var(--red-dim); color: #fda4af; }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;
+  }
+  .stat-card {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-card .name { font-weight: 600; font-size: 13px; }
+  .stat-card .cnt { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 750px) { .diff-grid { grid-template-columns: 1fr; } }
+  .diff-drop {
+    border: 1.5px dashed var(--border-hi); border-radius: 9px; padding: 16px;
+    text-align: center; background: var(--bg);
+  }
+  .diff-drop.loaded { border-color: var(--green); border-style: solid; }
+  .diff-out {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-family: var(--mono); font-size: 12px; max-height: 420px;
+    overflow: auto; white-space: pre-wrap;
+  }
+  .d-add { color: #6ee7b7; }
+  .d-del { color: #fda4af; }
+  .d-mod { color: #fcd34d; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 100;
+    background: #1e293b; border: 1px solid var(--accent); color: var(--text);
+    padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+    opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .pager {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 4px 0; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px;
+  }
+  .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  textarea.raw-json {
+    width: 100%; height: 110px; background: var(--bg); color: #cbd5e1;
+    border: 1px solid var(--border); border-radius: 7px; padding: 8px;
+    font-family: var(--mono); font-size: 11px; resize: vertical; margin-top: 8px;
+  }
+  .hint { font-size: 11.5px; color: var(--muted); }
+  .export-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">GP</div>
+    <div>
+      <h1>GP2040-CE Combo Auditor &amp; Fixer</h1>
+      <p>100 % Offline &bull; MK11 &amp; MKXL &bull; 60 FPS (16666 &mu;s) &bull; Bibliothek, Einzel-JSONs, MacroBlocks &amp; ZIP</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="btnExportLib" class="success" disabled title="Exportiert als gp2040OfflineLibrary JSON">Bibliothek-JSON</button>
+    <button id="btnExportZipFixed" class="primary" disabled title="Nur geänderte Einzeldateien als ZIP">Nur Gefixte (ZIP)</button>
+    <button id="btnExportZipAll" disabled title="Alle geladenen Einzeldateien als ZIP">Alle (ZIP)</button>
+    <button id="btnExportAudit" disabled>Audit-Report (.txt)</button>
+    <button id="btnClear" class="danger" disabled>Leeren</button>
+  </div>
+</header>
+
+<main>
+  <div id="dropzone" class="dropzone">
+    <h2>Dateien, entpackten Ordner oder ZIP hier ablegen</h2>
+    <p>Unterstützt <strong>gp2040-ce-combo-bibliothek.json</strong>, komplette entpackte Kämpfer-Ordner (inkl. Unterordner), einzelne <code>einzel_advanced</code> / <code>supercombos_p2</code> JSONs, 6/8-Slot-MacroBlocks und <code>.zip</code>-Archive.</p>
+    <div class="drop-btns">
+      <button id="btnPickFiles" class="primary">JSON / ZIP wählen</button>
+      <button id="btnPickFolder">Ordner wählen</button>
+      <input id="fileInput" type="file" multiple accept=".json,.zip" hidden>
+      <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+    </div>
+    <div id="statusLine" class="status-line"></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi info"><div class="lbl">Einträge</div><div class="val" id="kEntries">0</div></div>
+    <div class="kpi"><div class="lbl">Makros gesamt</div><div class="val" id="kMacros">0</div></div>
+    <div class="kpi err"><div class="lbl">Kritisch</div><div class="val" id="kErr">0</div></div>
+    <div class="kpi warn"><div class="lbl">Hinweise / Warn.</div><div class="val" id="kWarn">0</div></div>
+    <div class="kpi ok"><div class="lbl">Gefixt / Geändert</div><div class="val" id="kFixed">0</div></div>
+    <div class="kpi"><div class="lbl">Über 30 Steps</div><div class="val" id="kOver30">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="audit">Audit &amp; Auto-Fix</button>
+    <button class="tab" data-tab="stats">Übersicht (Spiel / Kämpfer)</button>
+    <button class="tab" data-tab="diff">2-Bibliotheken-Diff</button>
+    <button class="tab" data-tab="ref">Bitmask-Referenz</button>
+  </div>
+
+  <!-- TAB 1: AUDIT & FIX -->
+  <section id="tab-audit" class="tab-panel active">
+    <div class="panel">
+      <div class="panel-title">
+        <span>1-Klick Auto-Fixer (Originale bleiben als Snapshot erhalten)</span>
+        <div class="export-bar">
+          <button id="btnRunFix" class="success" disabled>Ausgewählte Fixes anwenden</button>
+          <button id="btnRevertAll" disabled>Alle zurücksetzen</button>
+        </div>
+      </div>
+      <div class="fix-grid">
+        <label class="fix-opt">
+          <input type="checkbox" id="fxMeta" checked>
+          <span><strong>Metadaten aus Pfad reparieren</strong>
+          <small>Liest Spiel (MK11/MKXL/DBFZ) &amp; Kämpfer aus dem Ordnernamen (trennt z.&nbsp;B. Cyber Sub-Zero &rarr; Triborg).</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxLabels" checked>
+          <span><strong>Leere macroLabels füllen</strong>
+          <small>Erzeugt kurze, lesbare Namen (max. 24 Zeichen) aus dem Dateinamen.</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxHellportFlip" checked>
+          <span><strong>MK11 Scorpion: Hellport Side-Switch</strong>
+          <small>Spiegelt <code>LEFT &harr; RIGHT</code> nach jedem Hellport (<code>D &rarr; B+3</code>), auch bei Doppel-Teleport.</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxHellportDash" checked>
+          <span><strong>MK11 Scorpion: Dash nach Hellport AMP</strong>
+          <small>Fügt fehlenden <code>F, F</code>-Dash nach dem letzten <code>R1</code> ein (nur wenn Pause &ge; 36f und noch kein Dash folgt).</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxOtherTpFlip">
+          <span><strong>MK11 Noob / Lao / Raiden: Teleport-Flip</strong>
+          <small>Spiegelt nach <code>D &rarr; U</code>, wenn Dateiname/Kämpfer auf ShadowPortals, Teleport oder Sparkport hinweist.</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxShortTaps" checked>
+          <span><strong>1-Frame-Doppeltaps auf 2f anheben</strong>
+          <small>Hebt identische Folge-Taps unter 25000&nbsp;&mu;s (Hold &amp; Wait) auf 2 Frames (33332&nbsp;&mu;s) an.</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxMkxlRuns">
+          <span><strong>MKXL: Kurze Runs verlängern</strong>
+          <small>Verlängert <code>F &rarr; F+R2</code> unter der Mindestlänge auf den Zielwert unten.</small></span>
+        </label>
+        <label class="fix-opt">
+          <input type="checkbox" id="fxCompact" checked>
+          <span><strong>Kompakt exportieren (ohne BOM)</strong>
+          <small>UTF-8 ohne Einrückungen &ndash; deutlich kleiner und schneller im Browser.</small></span>
+        </label>
+      </div>
+      <div class="fix-params">
+        <label>1 Frame (&mu;s): <input type="number" id="pFrameUs" value="16666" min="8000" max="34000"></label>
+        <label>MK11 Dash-Hold/Wait (f): <input type="number" id="pDashTap" value="2" min="1" max="6"></label>
+        <label>Wait nach R1 (f): <input type="number" id="pWaitAfterAmp" value="30" min="10" max="60"></label>
+        <label>Wait nach Dash (f): <input type="number" id="pWaitAfterDash" value="10" min="2" max="40"></label>
+        <label>MKXL Run min (f): <input type="number" id="pRunMin" value="9" min="2" max="25"></label>
+        <label>MKXL Run Ziel (f): <input type="number" id="pRunTarget" value="10" min="4" max="30"></label>
+      </div>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="fSearch" placeholder="Suchen (Dateiname, Kämpfer, Pfad, Flag)...">
+      <select id="fGame"><option value="">Alle Spiele</option></select>
+      <select id="fChar"><option value="">Alle Kämpfer</option></select>
+      <select id="fFlag"><option value="">Alle Befunde</option></select>
+      <select id="fState">
+        <option value="">Alle Status</option>
+        <option value="issues">Nur Auffällige</option>
+        <option value="err">Nur Kritische</option>
+        <option value="fixed">Nur Gefixte</option>
+        <option value="ok">Nur OK</option>
+      </select>
+    </div>
+
+    <div class="split">
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Spiel</th>
+                <th>Kämpfer</th>
+                <th>Datei / Slot</th>
+                <th>Steps</th>
+                <th>Befunde &amp; Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="5" style="text-align:center;padding:36px;color:var(--muted);">Noch keine Dateien geladen.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="pagerInfo">0 Einträge</span>
+          <div>
+            <button id="btnPrev" class="sm" disabled>&larr; Zurück</button>
+            <button id="btnNext" class="sm" disabled>Weiter &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="inspector" id="inspector">
+        <div class="empty">Klicke links auf ein Makro, um die einzelnen Steps, Timings, Vorher/Nachher-Änderungen und den Inline-Editor zu öffnen.</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- TAB 2: STATS -->
+  <section id="tab-stats" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title"><span>Kämpfer-Übersicht (Klick filtert die Audit-Tabelle)</span></div>
+      <div id="statsGrid" class="stats-grid"><span class="hint">Noch keine Daten geladen.</span></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DIFF -->
+  <section id="tab-diff" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Zwei Bibliothek-Exports vergleichen</span>
+        <button id="btnRunDiff" class="primary" disabled>Vergleichen</button>
+      </div>
+      <p class="hint" style="margin-top:0;">Ziehe deinen alten und neuen <code>gp2040-ce-combo-bibliothek.json</code>-Export hier rein, um genau zu sehen, welche Einträge hinzugekommen, gelöscht oder geändert wurden.</p>
+      <div class="diff-grid">
+        <div class="diff-drop" id="diffOldDrop">
+          <strong>Alt (Referenz)</strong><br>
+          <span class="hint" id="diffOldName">Keine Datei gewählt</span><br><br>
+          <button class="sm" onclick="document.getElementById('diffOldIn').click()">Datei wählen</button>
+          <input type="file" id="diffOldIn" accept=".json" hidden>
+        </div>
+        <div class="diff-drop" id="diffNewDrop">
+          <strong>Neu (aktuell)</strong><br>
+          <span class="hint" id="diffNewName">Keine Datei gewählt</span><br><br>
+          <button class="sm" onclick="document.getElementById('diffNewIn').click()">Datei wählen</button>
+          <input type="file" id="diffNewIn" accept=".json" hidden>
+        </div>
+      </div>
+      <div id="diffOut" class="diff-out">Noch kein Vergleich ausgeführt.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: REFERENCE -->
+  <section id="tab-ref" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title"><span>GP2040-CE Bitmask-Zuordnung (wie in deinen MK11/MKXL-JSONs)</span></div>
+      <table>
+        <thead><tr><th>Taste / Richtung</th><th>MK-Notation</th><th>Bit</th><th>Dezimalwert</th><th>Verwendung</th></tr></thead>
+        <tbody>
+          <tr><td>B1 (Cross / A)</td><td><code>3</code></td><td>0</td><td><code>1</code></td><td>Front Kick</td></tr>
+          <tr><td>B2 (Circle / B)</td><td><code>4</code></td><td>1</td><td><code>2</code></td><td>Back Kick</td></tr>
+          <tr><td>B3 (Square / X)</td><td><code>1</code></td><td>2</td><td><code>4</code></td><td>Front Punch</td></tr>
+          <tr><td>B4 (Triangle / Y)</td><td><code>2</code></td><td>3</td><td><code>8</code></td><td>Back Punch</td></tr>
+          <tr><td>L1</td><td><code>L1</code></td><td>4</td><td><code>16</code></td><td>Throw</td></tr>
+          <tr><td>R1</td><td><code>R1</code></td><td>5</td><td><code>32</code></td><td>MK11 Amplify (AMP)</td></tr>
+          <tr><td>L2</td><td><code>L2</code></td><td>6</td><td><code>64</code></td><td>Flip Stance</td></tr>
+          <tr><td>R2</td><td><code>R2</code></td><td>7</td><td><code>128</code></td><td>Block / MKXL EX &amp; Run</td></tr>
+          <tr><td>L2 + R2</td><td><code>FB / XRay</code></td><td>6+7</td><td><code>192</code></td><td>Fatal Blow (MK11) / X-Ray (MKXL)</td></tr>
+          <tr><td>UP</td><td><code>U</code></td><td>16</td><td><code>65536</code></td><td>Sprung</td></tr>
+          <tr><td>DOWN</td><td><code>D</code></td><td>17</td><td><code>131072</code></td><td>Ducken</td></tr>
+          <tr><td>LEFT</td><td><code>L</code></td><td>18</td><td><code>262144</code></td><td>P1: Back (B) / P2: Forward (F)</td></tr>
+          <tr><td>RIGHT</td><td><code>R</code></td><td>19</td><td><code>524288</code></td><td>P1: Forward (F) / P2: Back (B)</td></tr>
+        </tbody>
+      </table>
+      <p class="hint" style="margin-top:12px;">
+        <strong>MK11-Tipp:</strong> Im Spiel <em>Release Check: AUS</em> und <em>Eingabefenster: Mittel/Lang</em>. Ein sauberer Dash besteht aus 2&times; <code>F</code> mit je 2 Frames (<code>33332 &mu;s</code>) Hold und Pause.<br>
+        <strong>MKXL-Tipp:</strong> Ein Run ist <code>F</code> (2f/2f) gefolgt von <code>F+R2</code> (<code>524416</code> für P1, <code>262272</code> für P2) mit 8&ndash;14 Frames Dauer.
+      </p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  // ===== CONSTANTS =====
+  const BIT_U = 65536, BIT_D = 131072, BIT_L = 262144, BIT_R = 524288;
+  const BIT_3 = 1, BIT_4 = 2, BIT_1 = 4, BIT_2 = 8;
+  const BIT_L1 = 16, BIT_R1 = 32, BIT_L2 = 64, BIT_R2 = 128;
+
+  const FLAG_META = {
+    UEBER_30_STEPS:            { sev: 'err',  label: '>30 Steps' },
+    HELLPORT_KEIN_SIDESWITCH:  { sev: 'err',  label: 'Hellport: kein Flip' },
+    MK11_TP_KEIN_SIDESWITCH:   { sev: 'warn', label: 'TP: evtl. kein Flip' },
+    MK11_DASH_FALSCHE_RICHTUNG:{ sev: 'err',  label: 'Dash rückwärts' },
+    MK11_DASH_FEHLT:           { sev: 'warn', label: 'Dash fehlt (Hellport)' },
+    MK11_MID_KEIN_DASH:        { sev: 'info', label: 'Mid: kein Dash' },
+    MK11_SPEAR_OHNE_AMP:       { sev: 'warn', label: 'Spear ohne R1-AMP' },
+    MK11_F32_PAUSE_KURZ:       { sev: 'warn', label: 'F3,2 Pause kurz' },
+    MKXL_RUN_FEHLT_IM_JSON:    { sev: 'err',  label: 'Run fehlt' },
+    MKXL_KURZER_RUN:           { sev: 'warn', label: 'Kurzer Run' },
+    MKXL_NJP_OHNE_RUN:         { sev: 'info', label: 'NJP ohne Run' },
+    WAIT_NULL_DOPPEL:          { sev: 'warn', label: 'Wait=0 bei Doppel' },
+    ZU_KURZ_1F:                { sev: 'warn', label: '1f Doppeltap' },
+    META_FALSCH:               { sev: 'warn', label: 'Meta falsch' },
+    LABEL_LEER:                { sev: 'info', label: 'Label leer' },
+  };
+
+  // ===== STATE =====
+  // Each fileRecord: { uid, kind: 'library_entry'|'array'|'macroblock', fileName, sourcePath, rawFileObj, origJson, entry }
+  // Each row: { id, fileUid, macroIdx, entryRef, macroRef, origInputs, flags: [{code, detail}], sev, changed, changeNotes: [] }
+  let state = {
+    libraryEnvelope: null, // if a gp2040OfflineLibrary was loaded
+    files: [],
+    rows: [],
+    filtered: [],
+    selectedRowId: null,
+    page: 0,
+    pageSize: 80,
+    showDiff: true,
+    showRaw: false,
+  };
+  let uidSeq = 1;
+  let diffOldData = null, diffNewData = null;
+
+  const $ = id => document.getElementById(id);
+  const frameUs = () => Math.max(1000, parseInt($('pFrameUs').value, 10) || 16666);
+  const toF = us => Math.round((Number(us) || 0) / frameUs());
+  const toUs = f => Math.max(0, Math.round(Number(f) || 0) * frameUs());
+  const clone = obj => JSON.parse(JSON.stringify(obj));
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function flipMask(m) {
+    const hasL = (m & BIT_L) !== 0, hasR = (m & BIT_R) !== 0;
+    return (hasL !== hasR) ? (m ^ (BIT_L | BIT_R)) : m;
+  }
+
+  function decodeMask(m, isP2 = false, relative = false) {
+    m = Number(m) || 0;
+    if (m === 0) return 'NEUTRAL';
+    const dirs = [];
+    if (m & BIT_U) dirs.push('U');
+    if (m & BIT_D) dirs.push('D');
+    if (m & BIT_L) dirs.push(relative ? (isP2 ? 'F' : 'B') : 'L');
+    if (m & BIT_R) dirs.push(relative ? (isP2 ? 'B' : 'F') : 'R');
+
+    const btns = [];
+    if ((m & (BIT_L2 | BIT_R2)) === (BIT_L2 | BIT_R2) && dirs.length === 0) {
+      btns.push('L2+R2');
+    } else {
+      if (m & BIT_1) btns.push('1');
+      if (m & BIT_2) btns.push('2');
+      if (m & BIT_3) btns.push('3');
+      if (m & BIT_4) btns.push('4');
+      if (m & BIT_L1) btns.push('L1');
+      if (m & BIT_R1) btns.push('R1');
+      if (m & BIT_L2) btns.push('L2');
+      if (m & BIT_R2) btns.push('R2');
+    }
+    const unknown = m & ~(BIT_U|BIT_D|BIT_L|BIT_R|BIT_1|BIT_2|BIT_3|BIT_4|BIT_L1|BIT_R1|BIT_L2|BIT_R2);
+    if (unknown) btns.push('0x' + unknown.toString(16));
+    const d = dirs.join('');
+    const b = btns.join('+');
+    if (d && b) return d + '+' + b;
+    return d || b || String(m);
+  }
+
+  function parseMetaFromPath(sourcePath, fileName) {
+    const combined = (sourcePath || '') + '/' + (fileName || '');
+    // Pattern like: 20_MKXL_Triborg_P1 or 01_MK11_Scorpion_P1 or DBFZ_...
+    let m = (sourcePath || '').match(/(?:^|[\\/])(?:\d+_)?(MKXL|MK11|DBFZ)_(.+?)(?:_P[12])?(?:[\\/]|$)/i);
+    if (!m) {
+      m = combined.match(/(?:^|[\\/])(?:\d+_)?(MKXL|MK11|DBFZ)_([A-Za-z0-9_-]+?)(?:_P[12])?[\\/]/i);
+    }
+    if (m) {
+      const game = m[1].toUpperCase();
+      let ch = m[2].replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+      if (/^Sub Zero$/i.test(ch)) ch = 'Sub-Zero';
+      return { game, character: ch };
+    }
+    // Fallback from zip/file name
+    if (/MKXL/i.test(combined)) return { game: 'MKXL', character: null };
+    if (/MK11/i.test(combined)) return { game: 'MK11', character: null };
+    if (/DBFZ/i.test(combined)) return { game: 'DBFZ', character: null };
+    return { game: null, character: null };
+  }
+
+  function buildCleanLabel(fileName) {
+    let lbl = (fileName || '')
+      .replace(/\.json$/i, '')
+      .replace(/_P[12]$/i, '')
+      .replace(/^\d+[a-z]?_/i, '')
+      .replace(/_/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (lbl.length > 24) lbl = lbl.slice(0, 24).trim();
+    return lbl || 'Macro';
+  }
+
+  function isP2File(fileName, sourcePath) {
+    return /_P2\.json$/i.test(fileName || '') || /[\\/]supercombos_p2[\\/]/i.test(sourcePath || '');
+  }
+
+  function isScorpion(entry) {
+    return /scorpion/i.test(entry.character || '') || /scorpion/i.test(entry.sourcePath || '') || /scorpion/i.test(entry.fileName || '');
+  }
+
+  function hasOtherMk11TpHint(entry) {
+    const s = `${entry.character} ${entry.fileName} ${entry.sourcePath}`;
+    return /(shadowportals|sparkport|teleport|noob|raiden|kung[\s_]?lao)/i.test(s)
+      && /(shadowportals|sparkport|teleport|du_|_du\b)/i.test(s);
+  }
+
+  // ===== PURE JS ZIP READER (STORE + DEFLATE via DecompressionStream) =====
+  async function readZipEntries(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    const bytes = new Uint8Array(arrayBuffer);
+    // Find EOCD (0x06054b50)
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Keine gültige ZIP-Signatur gefunden (evtl. RAR/7z oder defekt).');
+    const total = view.getUint16(eocd + 10, true);
+    const cdOffset = view.getUint32(eocd + 16, true);
+    const dec = new TextDecoder('utf-8');
+    const results = [];
+    let ptr = cdOffset;
+
+    for (let i = 0; i < total; i++) {
+      if (view.getUint32(ptr, true) !== 0x02014b50) break;
+      const flags = view.getUint16(ptr + 8, true);
+      const method = view.getUint16(ptr + 10, true);
+      const compSize = view.getUint32(ptr + 20, true);
+      const nameLen = view.getUint16(ptr + 28, true);
+      const extraLen = view.getUint16(ptr + 30, true);
+      const commentLen = view.getUint16(ptr + 32, true);
+      const localOff = view.getUint32(ptr + 42, true);
+      const name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+      ptr += 46 + nameLen + extraLen + commentLen;
+
+      if (name.endsWith('/') || !/\.json$/i.test(name)) continue;
+      if (flags & 1) throw new Error('ZIP-Archiv ist passwortgeschützt.');
+
+      const lNameLen = view.getUint16(localOff + 26, true);
+      const lExtraLen = view.getUint16(localOff + 28, true);
+      const dataStart = localOff + 30 + lNameLen + lExtraLen;
+      const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+      let outBytes;
+      if (method === 0) {
+        outBytes = compData;
+      } else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Browser unterstützt kein DecompressionStream — bitte ZIP erst entpacken.');
+        }
+        const ds = new DecompressionStream('deflate-raw');
+        const ab = await new Response(new Blob([compData]).stream().pipeThrough(ds)).arrayBuffer();
+        outBytes = new Uint8Array(ab);
+      } else {
+        continue; // unsupported compression
+      }
+      results.push({ path: name, text: dec.decode(outBytes) });
+    }
+    return results;
+  }
+
+  // ===== PURE JS ZIP WRITER (STORE, CRC32) =====
+  const crcTable = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function buildZipBlob(items) {
+    // items: [{ name, data: Uint8Array }]
+    const enc = new TextEncoder();
+    const localParts = [];
+    const cdParts = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+
+    for (const it of items) {
+      const nameBytes = enc.encode(it.name.replace(/^\/+/, '').replace(/\\/g, '/'));
+      const data = it.data;
+      const crc = crc32(data);
+
+      const lh = new ArrayBuffer(30);
+      const lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8
+      lv.setUint16(8, 0, true);      // STORE
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      localParts.push(new Uint8Array(lh), nameBytes, data);
+
+      const ch = new ArrayBuffer(46);
+      const cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cdParts.push(new Uint8Array(ch), nameBytes);
+
+      offset += 30 + nameBytes.length + data.length;
+    }
+
+    const cdSize = cdParts.reduce((a, b) => a + b.length, 0);
+    const eocd = new ArrayBuffer(22);
+    const ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, items.length, true);
+    ev.setUint16(10, items.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...cdParts, new Uint8Array(eocd)], { type: 'application/zip' });
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // ===== INGEST =====
+  function normalizeInputs(arr) {
+    return (Array.isArray(arr) ? arr : []).map(s => ({
+      buttonMask: Number(s.buttonMask ?? 0),
+      duration: Number(s.duration ?? 0),
+      waitDuration: Number(s.waitDuration ?? 0),
+    }));
+  }
+
+  function ingestJsonText(text, relPath) {
+    const cleanText = text.replace(/^\uFEFF/, '');
+    let parsed;
+    try { parsed = JSON.parse(cleanText); }
+    catch { return { added: 0, errors: 1 }; }
+
+    const fileName = relPath.split(/[\\/]/).pop();
+
+    // Case 1: GP2040 Offline Library
+    if (parsed && parsed.gp2040OfflineLibrary && Array.isArray(parsed.entries)) {
+      if (!state.libraryEnvelope) {
+        state.libraryEnvelope = { ...parsed, entries: [] };
+      }
+      let added = 0;
+      for (const e of parsed.entries) {
+        const entry = clone(e);
+        const fUid = 'f' + (uidSeq++);
+        const rec = {
+          uid: fUid, kind: 'library_entry',
+          fileName: entry.fileName || fileName,
+          sourcePath: entry.sourcePath || relPath,
+          origEntry: clone(entry),
+          entry,
+        };
+        state.files.push(rec);
+        registerEntryRows(rec);
+        added++;
+      }
+      return { added, errors: 0 };
+    }
+
+    // Case 2: Raw array of macro inputs [{buttonMask, duration, waitDuration}, ...]
+    if (Array.isArray(parsed) && (parsed.length === 0 || 'buttonMask' in parsed[0])) {
+      const meta = parseMetaFromPath(relPath, fileName);
+      const inputs = normalizeInputs(parsed);
+      const entry = {
+        id: 'local_' + (uidSeq++),
+        fileName,
+        sourcePath: relPath,
+        game: meta.game || 'Sonstige',
+        character: meta.character || 'Unbekannt',
+        macroPin: -1,
+        macroList: [{
+          enabled: true, exclusive: true, interruptible: true, showFrames: true,
+          macroType: 1, useMacroTriggerButton: true, macroTriggerPin: -1,
+          macroTriggerButton: 0, macroLabel: buildCleanLabel(fileName),
+          macroInputs: inputs,
+        }],
+      };
+      const fUid = 'f' + (uidSeq++);
+      const rec = { uid: fUid, kind: 'array', fileName, sourcePath: relPath, origEntry: clone(entry), entry };
+      state.files.push(rec);
+      registerEntryRows(rec);
+      return { added: 1, errors: 0 };
+    }
+
+    // Case 3: MacroBlock { macroList: [...] } or GP2040 config { macroSettings: { macroList } }
+    const mList = parsed?.macroList || parsed?.macroSettings?.macroList;
+    if (Array.isArray(mList)) {
+      const meta = parseMetaFromPath(relPath, fileName);
+      const normList = mList.map(m => ({ ...m, macroInputs: normalizeInputs(m.macroInputs || []) }));
+      const entry = {
+        id: 'blk_' + (uidSeq++),
+        fileName,
+        sourcePath: relPath,
+        game: meta.game || 'Sonstige',
+        character: meta.character || 'Unbekannt',
+        macroPin: parsed.macroPin ?? -1,
+        macroList: normList,
+      };
+      const fUid = 'f' + (uidSeq++);
+      const rec = {
+        uid: fUid, kind: 'macroblock', fileName, sourcePath: relPath,
+        rawWrapper: clone(parsed),
+        isNestedSettings: !!parsed?.macroSettings?.macroList,
+        origEntry: clone(entry),
+        entry,
+      };
+      state.files.push(rec);
+      registerEntryRows(rec);
+      return { added: 1, errors: 0 };
+    }
+
+    return { added: 0, errors: 0 };
+  }
+
+  function registerEntryRows(rec) {
+    const list = rec.entry.macroList || [];
+    list.forEach((m, idx) => {
+      if (!m.macroInputs) m.macroInputs = [];
+      state.rows.push({
+        id: 'r' + (uidSeq++),
+        fileUid: rec.uid,
+        macroIdx: idx,
+        rec,
+        macroRef: m,
+        origInputs: clone(m.macroInputs),
+        origLabel: m.macroLabel || '',
+        flags: [],
+        sev: 'ok',
+        changed: false,
+        changeNotes: [],
+      });
+    });
+  }
+
+  async function handleFileList(filePairs) {
+    // filePairs: [{ file, path }]
+    $('statusLine').textContent = `Lade ${filePairs.length} Datei(en)...`;
+    let added = 0, errors = 0, zipCount = 0;
+    for (const { file, path } of filePairs) {
+      if (/\.zip$/i.test(file.name)) {
+        try {
+          const ab = await file.arrayBuffer();
+          const entries = await readZipEntries(ab);
+          zipCount++;
+          for (const ze of entries) {
+            const r = ingestJsonText(ze.text, `${file.name}/${ze.path}`);
+            added += r.added; errors += r.errors;
+          }
+        } catch (err) {
+          errors++;
+          toast(`ZIP-Fehler (${file.name}): ${err.message}`);
+        }
+      } else if (/\.json$/i.test(file.name)) {
+        try {
+          const text = await file.text();
+          const r = ingestJsonText(text, path || file.webkitRelativePath || file.name);
+          added += r.added; errors += r.errors;
+        } catch {
+          errors++;
+        }
+      }
+    }
+    auditAll();
+    refreshFilterOptions();
+    applyFilters();
+    renderStats();
+    const msg = `Geladen: ${added} Einträge (${state.rows.length} Makros gesamt)${zipCount ? `, ${zipCount} ZIP(s)` : ''}${errors ? `, ${errors} Fehler` : ''}.`;
+    $('statusLine').textContent = msg;
+    toast(msg);
+  }
+
+  async function traverseEntry(entry, prefix = '') {
+    if (entry.isFile) {
+      const file = await new Promise((res, rej) => entry.file(res, rej));
+      return [{ file, path: prefix + file.name }];
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const all = [];
+      while (true) {
+        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const child of batch) {
+          all.push(...await traverseEntry(child, prefix + entry.name + '/'));
+        }
+      }
+      return all;
+    }
+    return [];
+  }
+
+  // ===== AUDIT ENGINE =====
+  function auditRow(row) {
+    const e = row.rec.entry;
+    const m = row.macroRef;
+    const inputs = m.macroInputs || [];
+    const fn = e.fileName || '';
+    const sp = e.sourcePath || '';
+    const isP2 = isP2File(fn, sp);
+    const fwd = isP2 ? BIT_L : BIT_R;
+    const bck = isP2 ? BIT_R : BIT_L;
+    const runMin = parseInt($('pRunMin').value, 10) || 9;
+    const flags = [];
+    const addFlag = (code, detail = '') => {
+      if (!flags.some(f => f.code === code && f.detail === detail)) flags.push({ code, detail });
+    };
+
+    // Metadata check
+    const expected = parseMetaFromPath(sp, fn);
+    if (expected.game && (e.game !== expected.game || (expected.character && e.character !== expected.character))) {
+      addFlag('META_FALSCH', `${e.game}/${e.character} -> ${expected.game}/${expected.character || e.character}`);
+    }
+    if (!m.macroLabel || !String(m.macroLabel).trim()) {
+      addFlag('LABEL_LEER');
+    }
+
+    if (inputs.length > 30) {
+      addFlag('UEBER_30_STEPS', `${inputs.length} Steps`);
+    }
+
+    let hasDash = false, hasRun = false, minRunF = 999, hasNjp = false;
+    let zeroWaitSame = false, shortTap = false;
+
+    const scorp = e.game === 'MK11' && isScorpion(e);
+    const otherTp = e.game === 'MK11' && !scorp && hasOtherMk11TpHint(e);
+    let flipped = false;
+
+    for (let i = 0; i < inputs.length; i++) {
+      const cur = Number(inputs[i].buttonMask) || 0;
+      const dur = Number(inputs[i].duration) || 0;
+      const wait = Number(inputs[i].waitDuration) || 0;
+      const curFwd = flipped ? bck : fwd;
+      const curBck = flipped ? fwd : bck;
+
+      if (i > 0) {
+        const prev = Number(inputs[i - 1].buttonMask) || 0;
+        const prevDur = Number(inputs[i - 1].duration) || 0;
+        const prevWait = Number(inputs[i - 1].waitDuration) || 0;
+
+        // Identical tap checks (ignore intentional block-hold R2)
+        if (cur === prev && cur !== 0 && cur !== BIT_R2) {
+          if (prevWait === 0) zeroWaitSame = true;
+          if (prevDur < 25000 || prevWait < 25000 || dur < 25000) shortTap = true;
+        }
+        // Dash (L->L or R->R)
+        if ((prev === BIT_L && cur === BIT_L) || (prev === BIT_R && cur === BIT_R)) {
+          hasDash = true;
+        }
+        // MKXL Run (F->F+R2)
+        if ((prev === BIT_L && cur === (BIT_L | BIT_R2)) || (prev === BIT_R && cur === (BIT_R | BIT_R2))) {
+          hasRun = true;
+          const rf = toF(dur);
+          if (rf < minRunF) minRunF = rf;
+        }
+        // NJP (U -> 2)
+        if (prev === BIT_U && cur === BIT_2) hasNjp = true;
+
+        // MK11 Scorpion checks
+        if (scorp) {
+          // Hellport: D -> curBck+3
+          const isHellport = (prev === BIT_D && cur === (curBck | BIT_3));
+          // Also catch unflipped 2nd hellport
+          if (isHellport) {
+            const newFwd = curBck;
+            const newBck = curFwd;
+            const tail = inputs.slice(i + 1);
+            // Look ahead until end or next D->3
+            let oldFwdHits = 0, newFwdHits = 0;
+            for (const t of tail) {
+              const tm = Number(t.buttonMask) || 0;
+              if (tm === BIT_R1 || tm === (BIT_L2 | BIT_R2)) continue;
+              // Single direction + attack or dash
+              if ((tm & newBck) && !(tm & newFwd)) oldFwdHits++;
+              if ((tm & newFwd) && !(tm & newBck)) newFwdHits++;
+              // Stop after a few directional inputs if there's another teleport
+            }
+            // Check explicit backdash right after Hellport AMP
+            let ampIdx = i;
+            for (let j = i + 1; j < Math.min(inputs.length, i + 4); j++) {
+              if (inputs[j].buttonMask === BIT_R1) ampIdx = j;
+              else break;
+            }
+            const next1 = inputs[ampIdx + 1]?.buttonMask;
+            const next2 = inputs[ampIdx + 2]?.buttonMask;
+            if (next1 === newBck && next2 === newBck) {
+              addFlag('MK11_DASH_FALSCHE_RICHTUNG', `nach Step #${ampIdx + 1}`);
+            } else if (ampIdx > i && inputs[ampIdx + 1]) {
+              const ampWaitF = toF(inputs[ampIdx].waitDuration);
+              const isDashNext = (next1 === BIT_L && next2 === BIT_L) || (next1 === BIT_R && next2 === BIT_R);
+              if (!isDashNext && ampWaitF >= 36 && !/corner/i.test(fn)) {
+                addFlag('MK11_DASH_FEHLT', `nach Step #${ampIdx + 1} (${ampWaitF}f)`);
+              }
+            }
+            // Check if tail uses old forward in F3/F4/Dash
+            const hasOldF3 = tail.some(t => t.buttonMask === (newBck | BIT_3) || t.buttonMask === (newBck | BIT_4));
+            const hasOldSpear = tail.some((t, ti) => t.buttonMask === newFwd && tail[ti + 1]?.buttonMask === (newBck | BIT_1));
+            if (hasOldF3 || hasOldSpear || (next1 === newBck && next2 === newBck)) {
+              addFlag('HELLPORT_KEIN_SIDESWITCH', `ab Step #${i + 2}`);
+            } else if (oldFwdHits > 0 && newFwdHits === 0) {
+              addFlag('HELLPORT_KEIN_SIDESWITCH', `ab Step #${i + 2}`);
+            }
+            flipped = !flipped;
+          }
+
+          // F3, 2 short pause check
+          if ((prev === (BIT_R | BIT_3) || prev === (BIT_L | BIT_3)) && cur === BIT_2 && i + 1 < inputs.length) {
+            const wf = toF(wait);
+            if (wf > 0 && wf <= 6) {
+              addFlag('MK11_F32_PAUSE_KURZ', `Step #${i + 1}: ${wf}f`);
+            }
+          }
+
+          // Spear without AMP: B -> F+1 followed by >= 60f wait & more attacks without R1
+          if (((prev === BIT_L && cur === (BIT_R | BIT_1)) || (prev === BIT_R && cur === (BIT_L | BIT_1))) && i + 1 < inputs.length) {
+            if (inputs[i + 1].buttonMask !== BIT_R1 && toF(wait) >= 60) {
+              addFlag('MK11_SPEAR_OHNE_AMP', `Step #${i + 1}: ${toF(wait)}f`);
+            }
+          }
+        }
+
+        // Other MK11 Teleports (D -> U)
+        if (otherTp && prev === BIT_D && cur === BIT_U && i + 1 < inputs.length) {
+          const tail = inputs.slice(i + 1);
+          const usesOldFwd = tail.some(t => ((Number(t.buttonMask) & curFwd) !== 0));
+          const usesNewFwd = tail.some(t => ((Number(t.buttonMask) & curBck) !== 0));
+          if (usesOldFwd && !usesNewFwd) {
+            addFlag('MK11_TP_KEIN_SIDESWITCH', `nach D->U (#${i + 1})`);
+          }
+          flipped = !flipped;
+        }
+      }
+    }
+
+    if (zeroWaitSame) addFlag('WAIT_NULL_DOPPEL');
+    if (shortTap) addFlag('ZU_KURZ_1F');
+
+    if (e.game === 'MKXL') {
+      if (/(?:^|_)Run(?:_|\.|$)/i.test(fn) && !hasRun) addFlag('MKXL_RUN_FEHLT_IM_JSON');
+      if (hasRun && minRunF < runMin) addFlag('MKXL_KURZER_RUN', `${minRunF}f`);
+      if (/midscreen/i.test(fn) && hasNjp && !hasRun && !hasDash && inputs.length >= 9) {
+        addFlag('MKXL_NJP_OHNE_RUN');
+      }
+    } else if (e.game === 'MK11') {
+      if (/midscreen/i.test(fn) && inputs.length >= 10 && !hasDash && !flags.some(f => f.code === 'MK11_DASH_FEHLT')) {
+        addFlag('MK11_MID_KEIN_DASH');
+      }
+    }
+
+    row.flags = flags;
+    if (flags.some(f => FLAG_META[f.code]?.sev === 'err')) row.sev = 'err';
+    else if (flags.some(f => FLAG_META[f.code]?.sev === 'warn')) row.sev = 'warn';
+    else if (flags.length > 0) row.sev = 'info';
+    else row.sev = 'ok';
+
+    // Check if changed relative to snapshot
+    const inputsChanged = JSON.stringify(inputs) !== JSON.stringify(row.origInputs);
+    const metaChanged = e.game !== row.rec.origEntry.game || e.character !== row.rec.origEntry.character || (m.macroLabel || '') !== row.origLabel;
+    row.changed = inputsChanged || metaChanged;
+  }
+
+  function auditAll() {
+    for (const r of state.rows) auditRow(r);
+    updateKpis();
+  }
+
+  function updateKpis() {
+    $('kEntries').textContent = state.files.length;
+    $('kMacros').textContent = state.rows.length;
+    $('kErr').textContent = state.rows.filter(r => r.sev === 'err').length;
+    $('kWarn').textContent = state.rows.filter(r => r.sev === 'warn' || r.sev === 'info').length;
+    $('kFixed').textContent = state.rows.filter(r => r.changed).length;
+    $('kOver30').textContent = state.rows.filter(r => (r.macroRef.macroInputs?.length || 0) > 30).length;
+
+    const has = state.rows.length > 0;
+    const hasFixed = state.files.some(f => state.rows.some(r => r.fileUid === f.uid && r.changed));
+    $('btnRunFix').disabled = !has;
+    $('btnRevertAll').disabled = !hasFixed;
+    $('btnExportLib').disabled = !has;
+    $('btnExportZipFixed').disabled = !hasFixed;
+    $('btnExportZipAll').disabled = !has;
+    $('btnExportAudit').disabled = !has;
+    $('btnClear').disabled = !has;
+  }
+
+  // ===== AUTO-FIX ENGINE =====
+  function runAutoFix() {
+    const opts = {
+      meta: $('fxMeta').checked,
+      labels: $('fxLabels').checked,
+      hellportFlip: $('fxHellportFlip').checked,
+      hellportDash: $('fxHellportDash').checked,
+      otherTpFlip: $('fxOtherTpFlip').checked,
+      shortTaps: $('fxShortTaps').checked,
+      mkxlRuns: $('fxMkxlRuns').checked,
+      dashTapUs: toUs($('pDashTap').value || 2),
+      waitAfterAmpUs: toUs($('pWaitAfterAmp').value || 30),
+      waitAfterDashUs: toUs($('pWaitAfterDash').value || 10),
+      runMinF: parseInt($('pRunMin').value, 10) || 9,
+      runTargetUs: toUs($('pRunTarget').value || 10),
+      twoFUs: toUs(2),
+    };
+
+    let metaCount = 0, labelCount = 0, flipCount = 0, dashCount = 0, tapCount = 0, runCount = 0;
+
+    // 1) Metadata per file
+    if (opts.meta) {
+      for (const rec of state.files) {
+        const exp = parseMetaFromPath(rec.sourcePath, rec.fileName);
+        if (exp.game) {
+          const newChar = exp.character || rec.entry.character;
+          if (rec.entry.game !== exp.game || rec.entry.character !== newChar) {
+            rec.entry.game = exp.game;
+            rec.entry.character = newChar;
+            metaCount++;
+          }
+        }
+      }
+    }
+
+    // 2) Macro-level fixes
+    for (const row of state.rows) {
+      const e = row.rec.entry;
+      const m = row.macroRef;
+      const fn = e.fileName || '';
+      const sp = e.sourcePath || '';
+      const isP2 = isP2File(fn, sp);
+      const fwd = isP2 ? BIT_L : BIT_R;
+      const bck = isP2 ? BIT_R : BIT_L;
+      const notes = [...row.changeNotes];
+
+      if (opts.labels && (!m.macroLabel || !String(m.macroLabel).trim())) {
+        m.macroLabel = buildCleanLabel(fn);
+        labelCount++;
+        notes.push('Label ergänzt');
+      }
+
+      let steps = clone(m.macroInputs || []);
+      const scorp = e.game === 'MK11' && isScorpion(e);
+      const otherTp = e.game === 'MK11' && !scorp && hasOtherMk11TpHint(e);
+
+      // Audit current flags before applying directional flips to stay idempotent
+      auditRow(row);
+      const needsHpFlip = row.flags.some(f => f.code === 'HELLPORT_KEIN_SIDESWITCH' || f.code === 'MK11_DASH_FALSCHE_RICHTUNG');
+      const needsHpDash = row.flags.some(f => f.code === 'MK11_DASH_FEHLT');
+      const needsOtherFlip = row.flags.some(f => f.code === 'MK11_TP_KEIN_SIDESWITCH');
+
+      // MK11 Scorpion Hellport Side-Switch (idempotent: only if flagged)
+      if (scorp && opts.hellportFlip && needsHpFlip) {
+        let flipped = false;
+        let prevRaw = 0;
+        for (let i = 0; i < steps.length; i++) {
+          const raw = steps[i].buttonMask;
+          const isHp = (prevRaw === BIT_D && raw === (bck | BIT_3));
+          if (flipped) steps[i].buttonMask = flipMask(raw);
+          if (isHp) flipped = !flipped;
+          prevRaw = raw;
+        }
+        flipCount++;
+        notes.push('Hellport Side-Switch');
+      }
+
+      // Other MK11 Teleports Side-Switch (idempotent: only if flagged)
+      if (otherTp && opts.otherTpFlip && needsOtherFlip) {
+        let flipped = false;
+        let prevRaw = 0;
+        for (let i = 0; i < steps.length; i++) {
+          const raw = steps[i].buttonMask;
+          const isTp = (prevRaw === BIT_D && raw === BIT_U);
+          if (flipped) steps[i].buttonMask = flipMask(raw);
+          if (isTp) flipped = !flipped;
+          prevRaw = raw;
+        }
+        flipCount++;
+        notes.push('TP Side-Switch (D->U)');
+      }
+
+      // MK11 Scorpion Dash after Hellport AMP
+      if (scorp && opts.hellportDash && needsHpDash) {
+        const out = [];
+        let facingFwd = fwd;
+        let afterHp = false;
+        let inserted = false;
+        for (let i = 0; i < steps.length; i++) {
+          const cur = steps[i];
+          const prev = steps[i - 1];
+          const isHp = prev && prev.buttonMask === BIT_D && (cur.buttonMask === ((facingFwd === BIT_R ? BIT_L : BIT_R) | BIT_3));
+          const isLastAmp = afterHp && cur.buttonMask === BIT_R1 && (i + 1 < steps.length) && steps[i + 1].buttonMask !== BIT_R1;
+          let addDash = false;
+          if (isLastAmp) {
+            const n1 = steps[i + 1]?.buttonMask;
+            const n2 = steps[i + 2]?.buttonMask;
+            const already = (n1 === BIT_L && n2 === BIT_L) || (n1 === BIT_R && n2 === BIT_R);
+            if (!already && toF(cur.waitDuration) >= 36 && !/corner/i.test(fn)) {
+              cur.waitDuration = opts.waitAfterAmpUs;
+              addDash = true;
+            }
+            afterHp = false;
+          }
+          out.push(cur);
+          if (addDash) {
+            out.push({ buttonMask: facingFwd, duration: opts.dashTapUs, waitDuration: opts.dashTapUs });
+            out.push({ buttonMask: facingFwd, duration: opts.dashTapUs, waitDuration: opts.waitAfterDashUs });
+            inserted = true;
+          }
+          if (isHp) {
+            facingFwd = (facingFwd === BIT_R) ? BIT_L : BIT_R;
+            afterHp = true;
+          }
+        }
+        if (inserted) {
+          steps = out;
+          dashCount++;
+          notes.push('Dash nach Hellport AMP');
+        }
+      }
+
+      // 1-Frame Double-Taps -> 2f
+      if (opts.shortTaps) {
+        let bumped = false;
+        for (let i = 1; i < steps.length; i++) {
+          const a = steps[i - 1], b = steps[i];
+          if (a.buttonMask === b.buttonMask && a.buttonMask !== 0 && a.buttonMask !== BIT_R2) {
+            if (a.duration < 25000) { a.duration = opts.twoFUs; bumped = true; }
+            if (a.waitDuration < 25000) { a.waitDuration = opts.twoFUs; bumped = true; }
+            if (b.duration < 25000) { b.duration = opts.twoFUs; bumped = true; }
+          }
+        }
+        if (bumped) { tapCount++; notes.push('Doppeltap -> 2f'); }
+      }
+
+      // MKXL Short Runs -> target
+      if (e.game === 'MKXL' && opts.mkxlRuns) {
+        let bumped = false;
+        for (let i = 1; i < steps.length; i++) {
+          const pm = steps[i - 1].buttonMask, cm = steps[i].buttonMask;
+          if ((pm === BIT_L && cm === (BIT_L | BIT_R2)) || (pm === BIT_R && cm === (BIT_R | BIT_R2))) {
+            if (toF(steps[i].duration) < opts.runMinF) {
+              steps[i].duration = opts.runTargetUs;
+              bumped = true;
+            }
+          }
+        }
+        if (bumped) { runCount++; notes.push(`Run -> ${toF(opts.runTargetUs)}f`); }
+      }
+
+      m.macroInputs = steps;
+      row.changeNotes = [...new Set(notes)];
+    }
+
+    auditAll();
+    refreshFilterOptions();
+    applyFilters();
+    renderStats();
+    renderInspector();
+
+    const parts = [];
+    if (metaCount) parts.push(`${metaCount} Meta`);
+    if (labelCount) parts.push(`${labelCount} Labels`);
+    if (flipCount) parts.push(`${flipCount} Side-Switch`);
+    if (dashCount) parts.push(`${dashCount} Dashes`);
+    if (tapCount) parts.push(`${tapCount} Doppeltaps`);
+    if (runCount) parts.push(`${runCount} MKXL-Runs`);
+    toast(parts.length ? 'Gefixt: ' + parts.join(', ') : 'Keine weiteren Auto-Fixes nötig.');
+  }
+
+  function revertAll() {
+    for (const rec of state.files) {
+      rec.entry.game = rec.origEntry.game;
+      rec.entry.character = rec.origEntry.character;
+    }
+    for (const r of state.rows) {
+      r.macroRef.macroInputs = clone(r.origInputs);
+      r.macroRef.macroLabel = r.origLabel;
+      r.changeNotes = [];
+    }
+    auditAll();
+    refreshFilterOptions();
+    applyFilters();
+    renderStats();
+    renderInspector();
+    toast('Alle Änderungen zurückgesetzt.');
+  }
+
+  // ===== FILTER & RENDER TABLE =====
+  function fillSelect(sel, values, placeholder) {
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${placeholder}</option>` +
+      values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    if (values.includes(cur)) sel.value = cur;
+  }
+
+  function refreshFilterOptions() {
+    const games = [...new Set(state.rows.map(r => r.rec.entry.game || 'Sonstige'))].sort();
+    const chars = [...new Set(state.rows.map(r => r.rec.entry.character || 'Unbekannt'))].sort();
+    const flags = [...new Set(state.rows.flatMap(r => r.flags.map(f => f.code)))].sort();
+    fillSelect($('fGame'), games, 'Alle Spiele');
+    fillSelect($('fChar'), chars, 'Alle Kämpfer');
+    fillSelect($('fFlag'), flags, 'Alle Befunde');
+  }
+
+  function applyFilters() {
+    const q = $('fSearch').value.trim().toLowerCase();
+    const g = $('fGame').value;
+    const c = $('fChar').value;
+    const fl = $('fFlag').value;
+    const st = $('fState').value;
+
+    state.filtered = state.rows.filter(r => {
+      const e = r.rec.entry;
+      if (g && (e.game || 'Sonstige') !== g) return false;
+      if (c && (e.character || 'Unbekannt') !== c) return false;
+      if (fl && !r.flags.some(f => f.code === fl)) return false;
+      if (st === 'issues' && r.flags.length === 0) return false;
+      if (st === 'err' && r.sev !== 'err') return false;
+      if (st === 'fixed' && !r.changed) return false;
+      if (st === 'ok' && (r.flags.length > 0)) return false;
+      if (q) {
+        const hay = `${e.game} ${e.character} ${e.fileName} ${e.sourcePath} ${r.macroRef.macroLabel || ''} ${r.flags.map(f => f.code).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    state.page = 0;
+    renderTable();
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  function renderTable() {
+    const tb = $('tbody');
+    const total = state.filtered.length;
+    if (!total) {
+      tb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:34px;color:var(--muted);">Keine passenden Einträge gefunden.</td></tr>`;
+      $('pagerInfo').textContent = '0 Einträge';
+      $('btnPrev').disabled = $('btnNext').disabled = true;
+      return;
+    }
+    const start = state.page * state.pageSize;
+    const slice = state.filtered.slice(start, start + state.pageSize);
+    tb.innerHTML = slice.map(r => {
+      const e = r.rec.entry;
+      const gCls = e.game === 'MK11' ? 'b-mk11' : (e.game === 'MKXL' ? 'b-mkxl' : 'b-other');
+      const steps = r.macroRef.macroInputs?.length || 0;
+      const slotTag = (e.macroList?.length > 1) ? ` <span class="badge b-other">Slot ${r.macroIdx + 1}</span>` : '';
+      const badges = [];
+      if (r.changed) badges.push('<span class="badge b-ok">GEFIXT</span>');
+      if (r.flags.length === 0 && !r.changed) badges.push('<span class="badge b-ok">OK</span>');
+      for (const f of r.flags) {
+        const fm = FLAG_META[f.code] || { sev: 'info', label: f.code };
+        const title = f.detail ? ` title="${esc(f.detail)}"` : '';
+        badges.push(`<span class="badge b-${fm.sev}"${title}>${esc(fm.label)}</span>`);
+      }
+      const sel = r.id === state.selectedRowId ? ' class="selected"' : '';
+      return `<tr data-id="${r.id}"${sel}>
+        <td><span class="badge ${gCls}">${esc(e.game || 'Sonstige')}</span></td>
+        <td>${esc(e.character || 'Unbekannt')}</td>
+        <td class="fname">${esc(e.fileName)}${slotTag}${r.macroRef.macroLabel ? `<div class="subpath">Label: ${esc(r.macroRef.macroLabel)}</div>` : ''}</td>
+        <td style="font-family:var(--mono);${steps > 30 ? 'color:var(--red);font-weight:700;' : ''}">${steps}</td>
+        <td>${badges.join('')}</td>
+      </tr>`;
+    }).join('');
+
+    tb.querySelectorAll('tr[data-id]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        state.selectedRowId = tr.dataset.id;
+        renderTable();
+        renderInspector();
+      });
+    });
+
+    $('pagerInfo').textContent = `Zeige ${start + 1}–${Math.min(start + state.pageSize, total)} von ${total}`;
+    $('btnPrev').disabled = state.page === 0;
+    $('btnNext').disabled = start + state.pageSize >= total;
+  }
+
+  // ===== INSPECTOR & INLINE EDITOR =====
+  function renderInspector() {
+    const box = $('inspector');
+    const row = state.rows.find(r => r.id === state.selectedRowId);
+    if (!row) {
+      box.innerHTML = `<div class="empty">Klicke links auf ein Makro, um die einzelnen Steps, Timings, Vorher/Nachher-Änderungen und den Inline-Editor zu öffnen.</div>`;
+      return;
+    }
+    const e = row.rec.entry;
+    const m = row.macroRef;
+    const steps = m.macroInputs || [];
+    const orig = row.origInputs || [];
+    const isP2 = isP2File(e.fileName, e.sourcePath);
+    const totalF = steps.reduce((a, s) => a + toF(s.duration) + toF(s.waitDuration), 0);
+
+    const flagsHtml = row.flags.length
+      ? row.flags.map(f => {
+          const fm = FLAG_META[f.code] || { sev: 'info', label: f.code };
+          return `<div style="margin:3px 0;"><span class="badge b-${fm.sev}">${esc(fm.label)}</span> <span class="hint">${esc(f.detail)}</span></div>`;
+        }).join('')
+      : `<span class="badge b-ok">Keine Probleme erkannt</span>`;
+
+    const stepRows = steps.map((s, i) => {
+      const o = orig[i];
+      const isDiff = state.showDiff && o && (o.buttonMask !== s.buttonMask || o.duration !== s.duration || o.waitDuration !== s.waitDuration);
+      const isAdded = state.showDiff && !o;
+      const trCls = isAdded ? 'step-added' : (isDiff ? 'step-changed' : '');
+
+      const decAbs = decodeMask(s.buttonMask, isP2, false);
+      const decRel = decodeMask(s.buttonMask, isP2, true);
+      let tagCls = '';
+      if (s.buttonMask === BIT_R1) tagCls = 'amp';
+      else if (s.buttonMask === (BIT_L2 | BIT_R2)) tagCls = 'fb';
+      else if (i > 0 && ((steps[i-1].buttonMask === BIT_L && s.buttonMask === BIT_L) || (steps[i-1].buttonMask === BIT_R && s.buttonMask === BIT_R))) tagCls = 'dash';
+      else if (i > 0 && ((steps[i-1].buttonMask === BIT_L && s.buttonMask === (BIT_L|BIT_R2)) || (steps[i-1].buttonMask === BIT_R && s.buttonMask === (BIT_R|BIT_R2)))) tagCls = 'dash';
+      else if (i > 0 && steps[i-1].buttonMask === BIT_D && (s.buttonMask === (BIT_L|BIT_3) || s.buttonMask === (BIT_R|BIT_3) || s.buttonMask === BIT_U)) tagCls = 'tp';
+
+      const prevMaskNote = (isDiff && o.buttonMask !== s.buttonMask)
+        ? `<div style="font-size:10px;color:var(--amber);">vorher: ${esc(decodeMask(o.buttonMask, isP2, false))}</div>` : '';
+
+      return `<tr class="${trCls}">
+        <td style="color:var(--muted);">${i + 1}</td>
+        <td>
+          <span class="step-tag ${tagCls}">${esc(decAbs)}</span>
+          ${decRel !== decAbs ? `<span style="font-size:10px;color:var(--muted);margin-left:3px;">(${esc(decRel)})</span>` : ''}
+          ${prevMaskNote}
+        </td>
+        <td><input type="number" class="ed-dur" data-i="${i}" value="${toF(s.duration)}" min="0" max="600" title="${s.duration} µs"></td>
+        <td><input type="number" class="ed-wait" data-i="${i}" value="${toF(s.waitDuration)}" min="0" max="600" title="${s.waitDuration} µs"></td>
+        <td style="white-space:nowrap;">
+          <button class="sm ed-dash" data-i="${i}" title="Dash nach diesem Step einfügen">+D</button>
+          <button class="sm ed-del" data-i="${i}" title="Step löschen">&times;</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="panel-title">
+        <span>Inspektor &amp; Editor</span>
+        <span class="badge ${isP2 ? 'b-warn' : 'b-info'}">${isP2 ? 'P2 (links)' : 'P1 (rechts)'}</span>
+      </div>
+      <div class="meta-box">
+        <div class="meta-row"><span class="k">Datei</span><span class="v">${esc(e.fileName)}</span></div>
+        <div class="meta-row"><span class="k">Pfad</span><span class="v" style="font-size:10.5px;color:var(--muted);">${esc(e.sourcePath)}</span></div>
+        <div class="meta-row"><span class="k">Spiel / Kämpfer</span><span class="v">${esc(e.game)} &bull; ${esc(e.character)}</span></div>
+        <div class="meta-row"><span class="k">Steps / Dauer</span><span class="v">${steps.length} / 30 &bull; ${totalF}f (${(totalF * frameUs() / 1e6).toFixed(2)}s)</span></div>
+        <div class="meta-row" style="align-items:center;margin-top:6px;">
+          <span class="k">Label</span>
+          <input type="text" id="edLabel" value="${esc(m.macroLabel || '')}" style="width:65%;padding:3px 7px;font-size:12px;">
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;">${flagsHtml}</div>
+      ${row.changeNotes.length ? `<div class="hint" style="margin-bottom:8px;">Änderungen: ${esc(row.changeNotes.join(', '))}</div>` : ''}
+
+      <div class="row-actions">
+        <button class="sm" id="edFlipAll" title="Spiegelt alle LEFT/RIGHT-Inputs dieses Makros">P1 &harr; P2 spiegeln</button>
+        <button class="sm" id="edCopyJson">JSON kopieren</button>
+        <button class="sm primary" id="edDlOne">Einzeln speichern</button>
+        <button class="sm" id="edToggleDiff">${state.showDiff ? 'Diff: AN' : 'Diff: AUS'}</button>
+        <button class="sm" id="edToggleRaw">${state.showRaw ? 'Raw aus' : 'Raw JSON'}</button>
+        <button class="sm danger" id="edRevert" ${row.changed ? '' : 'disabled'}>Reset</button>
+      </div>
+
+      ${state.showRaw ? `<textarea class="raw-json" readonly>${esc(JSON.stringify(steps))}</textarea>` : ''}
+
+      <table class="step-table">
+        <thead><tr><th>#</th><th>Input (P1/P2)</th><th>Hold (f)</th><th>Wait (f)</th><th>Aktion</th></tr></thead>
+        <tbody>${stepRows}</tbody>
+      </table>
+      <p class="hint" style="margin-top:8px;">1f = ${frameUs()} &mu;s. <strong>+D</strong> fügt nach dem Step einen 2f/2f-Dash in Blickrichtung ein.</p>
+    `;
+
+    $('edLabel').addEventListener('input', ev => {
+      m.macroLabel = ev.target.value;
+      auditRow(row); updateKpis(); renderTable();
+    });
+    $('edFlipAll').addEventListener('click', () => {
+      m.macroInputs.forEach(s => { s.buttonMask = flipMask(s.buttonMask); });
+      row.changeNotes = [...new Set([...row.changeNotes, 'Manuell gespiegelt'])];
+      auditRow(row); updateKpis(); renderTable(); renderInspector();
+    });
+    $('edCopyJson').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(JSON.stringify(m.macroInputs));
+      toast('MacroInputs JSON in Zwischenablage kopiert.');
+    });
+    $('edDlOne').addEventListener('click', () => {
+      const compact = $('fxCompact').checked;
+      const out = serializeFileRecord(row.rec, compact);
+      downloadBlob(new Blob([out], { type: 'application/json' }), e.fileName || 'macro.json');
+    });
+    $('edToggleDiff').addEventListener('click', () => { state.showDiff = !state.showDiff; renderInspector(); });
+    $('edToggleRaw').addEventListener('click', () => { state.showRaw = !state.showRaw; renderInspector(); });
+    $('edRevert').addEventListener('click', () => {
+      m.macroInputs = clone(row.origInputs);
+      m.macroLabel = row.origLabel;
+      e.game = row.rec.origEntry.game;
+      e.character = row.rec.origEntry.character;
+      row.changeNotes = [];
+      auditRow(row); updateKpis(); renderTable(); renderInspector();
+    });
+
+    box.querySelectorAll('.ed-dur').forEach(inp => {
+      inp.addEventListener('change', ev => {
+        const idx = parseInt(ev.target.dataset.i, 10);
+        m.macroInputs[idx].duration = toUs(ev.target.value);
+        auditRow(row); updateKpis(); renderTable(); renderInspector();
+      });
+    });
+    box.querySelectorAll('.ed-wait').forEach(inp => {
+      inp.addEventListener('change', ev => {
+        const idx = parseInt(ev.target.dataset.i, 10);
+        m.macroInputs[idx].waitDuration = toUs(ev.target.value);
+        auditRow(row); updateKpis(); renderTable(); renderInspector();
+      });
+    });
+    box.querySelectorAll('.ed-del').forEach(btn => {
+      btn.addEventListener('click', ev => {
+        const idx = parseInt(ev.target.dataset.i, 10);
+        m.macroInputs.splice(idx, 1);
+        auditRow(row); updateKpis(); renderTable(); renderInspector();
+      });
+    });
+    box.querySelectorAll('.ed-dash').forEach(btn => {
+      btn.addEventListener('click', ev => {
+        const idx = parseInt(ev.target.dataset.i, 10);
+        const dir = isP2 ? BIT_L : BIT_R;
+        const tap = toUs($('pDashTap').value || 2);
+        const aft = toUs($('pWaitAfterDash').value || 10);
+        m.macroInputs.splice(idx + 1, 0,
+          { buttonMask: dir, duration: tap, waitDuration: tap },
+          { buttonMask: dir, duration: tap, waitDuration: aft }
+        );
+        auditRow(row); updateKpis(); renderTable(); renderInspector();
+      });
+    });
+  }
+
+  // ===== STATS =====
+  function renderStats() {
+    const grid = $('statsGrid');
+    if (!state.rows.length) {
+      grid.innerHTML = '<span class="hint">Noch keine Daten geladen.</span>';
+      return;
+    }
+    const map = new Map();
+    for (const r of state.rows) {
+      const g = r.rec.entry.game || 'Sonstige';
+      const c = r.rec.entry.character || 'Unbekannt';
+      const k = `${g}|||${c}`;
+      if (!map.has(k)) map.set(k, { g, c, total: 0, err: 0, warn: 0, fixed: 0 });
+      const it = map.get(k);
+      it.total++;
+      if (r.sev === 'err') it.err++;
+      else if (r.sev === 'warn') it.warn++;
+      if (r.changed) it.fixed++;
+    }
+    const arr = [...map.values()].sort((a, b) => a.g.localeCompare(b.g) || a.c.localeCompare(b.c));
+    grid.innerHTML = arr.map(it => {
+      const gCls = it.g === 'MK11' ? 'b-mk11' : (it.g === 'MKXL' ? 'b-mkxl' : 'b-other');
+      return `<div class="stat-card" data-g="${esc(it.g)}" data-c="${esc(it.c)}">
+        <div>
+          <span class="badge ${gCls}">${esc(it.g)}</span>
+          <div class="name">${esc(it.c)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="cnt">${it.total} Makros</div>
+          ${it.err ? `<span class="badge b-err">${it.err}</span>` : ''}
+          ${it.warn ? `<span class="badge b-warn">${it.warn}</span>` : ''}
+          ${it.fixed ? `<span class="badge b-ok">${it.fixed} fix</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    grid.querySelectorAll('.stat-card').forEach(card => {
+      card.addEventListener('click', () => {
+        $('fGame').value = card.dataset.g;
+        $('fChar').value = card.dataset.c;
+        applyFilters();
+        switchTab('audit');
+      });
+    });
+  }
+
+  // ===== EXPORT =====
+  function serializeFileRecord(rec, compact) {
+    const sp = compact ? 0 : 2;
+    if (rec.kind === 'array') {
+      return JSON.stringify(rec.entry.macroList[0]?.macroInputs || [], null, sp);
+    }
+    if (rec.kind === 'macroblock') {
+      const out = clone(rec.rawWrapper);
+      if (rec.isNestedSettings) out.macroSettings.macroList = rec.entry.macroList;
+      else out.macroList = rec.entry.macroList;
+      return JSON.stringify(out, null, sp);
+    }
+    // library_entry exported standalone as input array if single macro
+    if ((rec.entry.macroList?.length || 0) === 1) {
+      return JSON.stringify(rec.entry.macroList[0].macroInputs || [], null, sp);
+    }
+    return JSON.stringify({ macroList: rec.entry.macroList }, null, sp);
+  }
+
+  $('btnExportLib').addEventListener('click', () => {
+    const compact = $('fxCompact').checked;
+    const out = {
+      gp2040OfflineLibrary: true,
+      exportedAt: new Date().toISOString(),
+      entries: state.files.map(f => f.entry),
+    };
+    const text = JSON.stringify(out, null, compact ? 0 : 2);
+    downloadBlob(new Blob([text], { type: 'application/json;charset=utf-8' }), 'gp2040-ce-combo-bibliothek_FIXED.json');
+    toast(`Bibliothek exportiert (${state.files.length} Einträge).`);
+  });
+
+  function exportZip(onlyChanged) {
+    const compact = $('fxCompact').checked;
+    const enc = new TextEncoder();
+    const items = [];
+    const usedNames = new Set();
+    for (const rec of state.files) {
+      const changed = state.rows.some(r => r.fileUid === rec.uid && r.changed);
+      if (onlyChanged && !changed) continue;
+      let path = (rec.sourcePath || rec.fileName).replace(/^[^\\/]+\.zip[\\/]/i, '');
+      while (usedNames.has(path)) path = path.replace(/(\.json)?$/i, `_${uidSeq++}$1`);
+      usedNames.add(path);
+      items.push({ name: path, data: enc.encode(serializeFileRecord(rec, compact)) });
+    }
+    if (!items.length) { toast('Keine Dateien zum Exportieren.'); return; }
+    const blob = buildZipBlob(items);
+    downloadBlob(blob, onlyChanged ? 'GP2040_Combos_NUR_GEFIXTE.zip' : 'GP2040_Combos_ALLE_FIXED.zip');
+    toast(`ZIP erstellt (${items.length} Dateien).`);
+  }
+  $('btnExportZipFixed').addEventListener('click', () => exportZip(true));
+  $('btnExportZipAll').addEventListener('click', () => exportZip(false));
+
+  $('btnExportAudit').addEventListener('click', () => {
+    const lines = [];
+    lines.push(`=== GP2040-CE AUDIT REPORT (${new Date().toISOString()}) ===`);
+    lines.push(`Eintraege: ${state.files.length} | Makros: ${state.rows.length} | Kritisch: ${state.rows.filter(r=>r.sev==='err').length} | Warn/Info: ${state.rows.filter(r=>r.sev==='warn'||r.sev==='info').length} | Gefixt: ${state.rows.filter(r=>r.changed).length}`);
+    lines.push('');
+    const stats = {};
+    for (const r of state.rows) {
+      const k = `${r.rec.entry.game || 'Sonstige'} | ${r.rec.entry.character || 'Unbekannt'}`;
+      stats[k] = (stats[k] || 0) + 1;
+    }
+    lines.push('=== UEBERSICHT ===');
+    for (const k of Object.keys(stats).sort()) lines.push(`${k.padEnd(36)} : ${stats[k]}`);
+    lines.push('');
+    const flagged = state.rows.filter(r => r.flags.length > 0);
+    lines.push(`=== AUFFAELLIGKEITEN (${flagged.length}) ===`);
+    for (const r of flagged) {
+      const e = r.rec.entry;
+      const fs = r.flags.map(f => f.detail ? `${f.code}(${f.detail})` : f.code).join(', ');
+      lines.push(`${e.game} | ${e.character} | ${e.fileName} [M${r.macroIdx}] | Steps=${r.macroRef.macroInputs.length} | ${fs}`);
+    }
+    downloadBlob(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }), 'bibliothek_audit.txt');
+    toast('Audit-Report heruntergeladen.');
+  });
+
+  // ===== DIFF TAB =====
+  function wireDiff(dropId, inputId, nameId, setter) {
+    const drop = $(dropId), inp = $(inputId);
+    const load = async file => {
+      try {
+        const json = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+        if (!Array.isArray(json.entries)) throw new Error('Kein entries-Array gefunden.');
+        setter(json.entries);
+        $(nameId).textContent = `${file.name} (${json.entries.length} Einträge)`;
+        drop.classList.add('loaded');
+        $('btnRunDiff').disabled = !(diffOldData && diffNewData);
+      } catch (err) { toast('Diff-Fehler: ' + err.message); }
+    };
+    inp.addEventListener('change', e => e.target.files[0] && load(e.target.files[0]));
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.borderColor = 'var(--accent)'; });
+    drop.addEventListener('dragleave', () => { drop.style.borderColor = ''; });
+    drop.addEventListener('drop', e => {
+      e.preventDefault(); drop.style.borderColor = '';
+      if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]);
+    });
+  }
+  wireDiff('diffOldDrop', 'diffOldIn', 'diffOldName', d => diffOldData = d);
+  wireDiff('diffNewDrop', 'diffNewIn', 'diffNewName', d => diffNewData = d);
+  $('btnRunDiff').addEventListener('click', () => {
+    const om = new Map(diffOldData.map(e => [e.id, JSON.stringify(e)]));
+    const nm = new Map(diffNewData.map(e => [e.id, JSON.stringify(e)]));
+    const out = [`Alt: ${diffOldData.length} | Neu: ${diffNewData.length}`, ''];
+    let adds = 0, dels = 0, mods = 0;
+    for (const e of diffNewData) {
+      if (!om.has(e.id)) { out.push(`<span class="d-add">+ NEU       : ${esc(e.fileName)} [${esc(e.game)} / ${esc(e.character)}]</span>`); adds++; }
+    }
+    for (const e of diffOldData) {
+      if (!nm.has(e.id)) { out.push(`<span class="d-del">- GELOESCHT : ${esc(e.fileName)} [${esc(e.game)} / ${esc(e.character)}]</span>`); dels++; }
+    }
+    for (const e of diffNewData) {
+      if (om.has(e.id) && om.get(e.id) !== nm.get(e.id)) {
+        out.push(`<span class="d-mod">~ GEAENDERT : ${esc(e.fileName)} [${esc(e.game)} / ${esc(e.character)}]</span>`); mods++;
+      }
+    }
+    if (!adds && !dels && !mods) out.push('Beide Exports sind inhaltlich identisch.');
+    else out[1] = `Neu: ${adds} | Gelöscht: ${dels} | Geändert: ${mods}\n`;
+    $('diffOut').innerHTML = out.join('\n');
+  });
+
+  // ===== EVENTS =====
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  const dz = $('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', async e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    const items = [...(e.dataTransfer.items || [])];
+    const pairs = [];
+    if (items.length && items[0].webkitGetAsEntry) {
+      for (const it of items) {
+        const entry = it.webkitGetAsEntry();
+        if (entry) pairs.push(...await traverseEntry(entry));
+      }
+    } else {
+      for (const f of e.dataTransfer.files) pairs.push({ file: f, path: f.webkitRelativePath || f.name });
+    }
+    if (pairs.length) handleFileList(pairs);
+  });
+
+  $('btnPickFiles').addEventListener('click', () => $('fileInput').click());
+  $('btnPickFolder').addEventListener('click', () => $('folderInput').click());
+  $('fileInput').addEventListener('change', e => {
+    const pairs = [...e.target.files].map(f => ({ file: f, path: f.name }));
+    if (pairs.length) handleFileList(pairs);
+    e.target.value = '';
+  });
+  $('folderInput').addEventListener('change', e => {
+    const pairs = [...e.target.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name }));
+    if (pairs.length) handleFileList(pairs);
+    e.target.value = '';
+  });
+
+  $('btnRunFix').addEventListener('click', runAutoFix);
+  $('btnRevertAll').addEventListener('click', revertAll);
+  $('btnClear').addEventListener('click', () => {
+    state = { libraryEnvelope: null, files: [], rows: [], filtered: [], selectedRowId: null, page: 0, pageSize: 80, showDiff: true, showRaw: false };
+    $('statusLine').textContent = '';
+    auditAll(); refreshFilterOptions(); applyFilters(); renderStats(); renderInspector();
+  });
+
+  ['fSearch','fGame','fChar','fFlag','fState'].forEach(id => {
+    $(id).addEventListener(id === 'fSearch' ? 'input' : 'change', applyFilters);
+  });
+  $('pFrameUs').addEventListener('change', () => { auditAll(); applyFilters(); renderInspector(); });
+  $('pRunMin').addEventListener('change', () => { auditAll(); applyFilters(); renderInspector(); });
+
+  $('btnPrev').addEventListener('click', () => { if (state.page > 0) { state.page--; renderTable(); } });
+  $('btnNext').addEventListener('click', () => {
+    if ((state.page + 1) * state.pageSize < state.filtered.length) { state.page++; renderTable(); }
+  });
+})();
+</script>
+</body>
+</html>

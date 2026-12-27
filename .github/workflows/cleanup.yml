@@ -1,49 +1,50 @@
-name: Cleanup Runs & Artifacts
+name: Cleanup Actions & Artifacts
 
 on:
   schedule:
-    # Läuft jeden Sonntag um 03:00 Uhr UTC
+    # Läuft jeden Sonntag um 03:00 UTC (04:00 MEZ / 05:00 MESZ)
     - cron: '0 3 * * 0'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Testlauf (zeigt nur an, löscht nichts)'
+        description: 'Dry Run (nur anzeigen, nichts löschen)'
         type: boolean
-        default: true
+        default: false
       run_retention_days:
         description: 'Workflow-Runs älter als X Tage löschen'
-        type: string
-        default: '30'
-      keep_minimum_runs:
-        description: 'Mindestens X Runs pro Workflow behalten'
-        type: string
-        default: '5'
+        type: number
+        default: 30
+      keep_min_runs:
+        description: 'Mindestens X neueste Runs pro Workflow behalten'
+        type: number
+        default: 5
       artifact_retention_days:
         description: 'Artefakte älter als X Tage löschen'
-        type: string
-        default: '7'
+        type: number
+        default: 7
 
 permissions:
-  contents: read
   actions: write
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: cleanup-actions
   cancel-in-progress: false
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
-      - name: Alte Artefakte und Workflow-Runs bereinigen
+      - name: Alte Artefakte und Workflow-Runs aufräumen
         uses: actions/github-script@v7
         env:
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
-          RUN_RETENTION_DAYS: ${{ inputs.run_retention_days || '30' }}
-          KEEP_MIN_RUNS: ${{ inputs.keep_minimum_runs || '5' }}
-          ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact_retention_days || '7' }}
+          RUN_RETENTION_DAYS: ${{ inputs.run_retention_days || 30 }}
+          KEEP_MIN_RUNS: ${{ inputs.keep_min_runs || 5 }}
+          ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact_retention_days || 7 }}
         with:
+          retries: 3
           script: |
             const { owner, repo } = context.repo;
             const dryRun = process.env.DRY_RUN === 'true';
@@ -60,65 +61,104 @@ jobs:
             console.log(`Regeln: Runs > ${runDays} Tage (min. ${keepMin}/Workflow) | Artefakte > ${artifactDays} Tage`);
 
             // 1. Alte Artefakte löschen
-            const artifacts = await github.paginate(
-              github.rest.actions.listArtifactsForRepo,
-              { owner, repo, per_page: 100 }
-            );
-
             let deletedArtifacts = 0;
-            for (const artifact of artifacts) {
-              if (artifact.expired) continue;
-              const createdAt = new Date(artifact.created_at).getTime();
-              if (createdAt < artifactCutoff) {
-                console.log(`${dryRun ? '[DRY] ' : ''}Lösche Artefakt: ${artifact.name} (ID: ${artifact.id})`);
-                if (!dryRun) {
-                  await github.rest.actions.deleteArtifact({
-                    owner,
-                    repo,
-                    artifact_id: artifact.id,
-                  });
+            let failedArtifacts = 0;
+
+            try {
+              const artifacts = await github.paginate(
+                github.rest.actions.listArtifactsForRepo,
+                { owner, repo, per_page: 100 }
+              );
+
+              for (const artifact of artifacts) {
+                if (artifact.expired) continue;
+                const createdAt = new Date(artifact.created_at).getTime();
+                if (createdAt < artifactCutoff) {
+                  console.log(`${dryRun ? '[DRY] ' : ''}Lösche Artefakt: ${artifact.name} (ID: ${artifact.id})`);
+                  if (dryRun) {
+                    deletedArtifacts++;
+                    continue;
+                  }
+                  try {
+                    await github.rest.actions.deleteArtifact({
+                      owner,
+                      repo,
+                      artifact_id: artifact.id,
+                    });
+                    deletedArtifacts++;
+                  } catch (err) {
+                    // 404 ignorieren, falls inzwischen abgelaufen oder gelöscht
+                    if (err.status === 404) {
+                      console.log(`ℹ️ Artefakt ${artifact.id} existiert nicht mehr.`);
+                    } else {
+                      console.warn(`⚠️ Fehler bei Artefakt ${artifact.id}: ${err.status || ''} ${err.message}`);
+                      failedArtifacts++;
+                    }
+                  }
                 }
-                deletedArtifacts++;
               }
+            } catch (err) {
+              console.error(`❌ Fehler beim Laden der Artefakte: ${err.status || ''} ${err.message}`);
             }
 
             // 2. Alte, abgeschlossene Workflow-Runs löschen
-            const runs = await github.paginate(
-              github.rest.actions.listWorkflowRunsForRepo,
-              { owner, repo, status: 'completed', per_page: 100 }
-            );
-
-            // Nach Workflow gruppieren
-            const runsByWorkflow = new Map();
-            for (const run of runs) {
-              if (!runsByWorkflow.has(run.workflow_id)) {
-                runsByWorkflow.set(run.workflow_id, []);
-              }
-              runsByWorkflow.get(run.workflow_id).push(run);
-            }
-
             let deletedRuns = 0;
-            for (const [workflowId, wfRuns] of runsByWorkflow.entries()) {
-              // Neueste zuerst sortieren
-              wfRuns.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            let failedRuns = 0;
 
-              // Die neuesten X Runs überspringen
-              const candidates = wfRuns.slice(keepMin);
-              for (const run of candidates) {
-                if (run.id === context.runId) continue; // Laufenden Cleanup-Job schützen
-                const createdAt = new Date(run.created_at).getTime();
-                if (createdAt < runCutoff) {
-                  console.log(`${dryRun ? '[DRY] ' : ''}Lösche Run: ${run.name} #${run.run_number} (ID: ${run.id})`);
-                  if (!dryRun) {
-                    await github.rest.actions.deleteWorkflowRun({
-                      owner,
-                      repo,
-                      run_id: run.id,
-                    });
+            try {
+              const runs = await github.paginate(
+                github.rest.actions.listWorkflowRunsForRepo,
+                { owner, repo, status: 'completed', per_page: 100 }
+              );
+
+              // Nach Workflow gruppieren
+              const runsByWorkflow = new Map();
+              for (const run of runs) {
+                if (!runsByWorkflow.has(run.workflow_id)) {
+                  runsByWorkflow.set(run.workflow_id, []);
+                }
+                runsByWorkflow.get(run.workflow_id).push(run);
+              }
+
+              for (const [, wfRuns] of runsByWorkflow.entries()) {
+                // Neueste zuerst sortieren
+                wfRuns.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+                // Die neuesten X Runs überspringen
+                const candidates = wfRuns.slice(keepMin);
+                for (const run of candidates) {
+                  if (run.id === context.runId) continue; // Laufenden Cleanup-Job schützen
+                  const createdAt = new Date(run.created_at).getTime();
+                  if (createdAt < runCutoff) {
+                    console.log(`${dryRun ? '[DRY] ' : ''}Lösche Run: ${run.name} #${run.run_number} (ID: ${run.id})`);
+                    if (dryRun) {
+                      deletedRuns++;
+                      continue;
+                    }
+                    try {
+                      await github.rest.actions.deleteWorkflowRun({
+                        owner,
+                        repo,
+                        run_id: run.id,
+                      });
+                      deletedRuns++;
+                    } catch (err) {
+                      if (err.status === 404) {
+                        console.log(`ℹ️ Run ${run.id} existiert nicht mehr.`);
+                      } else {
+                        console.warn(`⚠️ Fehler bei Run ${run.id}: ${err.status || ''} ${err.message}`);
+                        failedRuns++;
+                      }
+                    }
                   }
-                  deletedRuns++;
                 }
               }
+            } catch (err) {
+              console.error(`❌ Fehler beim Laden der Workflow-Runs: ${err.status || ''} ${err.message}`);
             }
 
-            console.log(`Fertig! ${deletedArtifacts} Artefakte und ${deletedRuns} Runs ${dryRun ? 'würden gelöscht werden' : 'gelöscht'}.`);
+            console.log('---');
+            console.log(
+              `Fertig! Artefakte: ${deletedArtifacts} ${dryRun ? 'würden gelöscht' : 'gelöscht'}, ${failedArtifacts} Fehler | ` +
+              `Runs: ${deletedRuns} ${dryRun ? 'würden gelöscht' : 'gelöscht'}, ${failedRuns} Fehler.`
+            );

@@ -30,12 +30,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -93,12 +93,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -166,12 +166,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -239,12 +239,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -312,12 +312,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -342,12 +342,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -400,12 +400,12 @@
           {
             "buttonMask": 524289,
             "duration": 49998,
-            "waitDuration": 366652
+            "waitDuration": 299988
           },
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -425,12 +425,7 @@
           {
             "buttonMask": 192,
             "duration": 49998,
-            "waitDuration": 66664
-          },
-          {
-            "buttonMask": 192,
-            "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 192,

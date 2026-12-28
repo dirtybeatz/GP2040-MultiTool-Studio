@@ -307,6 +307,17 @@
     .tabbar::-webkit-scrollbar { display: none; }
     html[data-density="compact"] .tabbar { padding: 0 10px; gap: 2px; }
 
+    .tabbar.tabbar-sub {
+      --tabbar-h: 36px;
+      top: calc(var(--topbar-h) + var(--tabbar-h) + 6px);
+      z-index: 29;
+      background: var(--bg-elev-2);
+    }
+    html[data-density="compact"] .tabbar.tabbar-sub {
+      --tabbar-h: 30px;
+      top: calc(var(--topbar-h) + var(--tabbar-h) + 4px);
+    }
+
     .tab-btn {
       position: relative;
       display: inline-flex;
@@ -922,6 +933,7 @@
 
     <!-- TABBAR -->
     <nav class="tabbar" id="tabbar" role="tablist" aria-label="Hub-Navigation"></nav>
+    <nav class="tabbar tabbar-sub" id="tabbar2" role="tablist" aria-label="Weitere Tools"></nav>
 
     <!-- HAUPTBEREICH -->
     <main class="main" id="main">
@@ -1639,9 +1651,11 @@
 
       function buildNavigation() {
         const tabbar = $('tabbar');
+        const tabbar2 = $('tabbar2');
         const grid = $('tileGrid');
         const main = $('main');
         tabbar.textContent = '';
+        tabbar2.textContent = '';
         grid.textContent = '';
 
         for (const t of TOOLS) {
@@ -1653,7 +1667,10 @@
           tb.setAttribute('aria-selected', t.id === cfg.activeTab ? 'true' : 'false');
           tb.innerHTML = `${ICONS[t.icon]}<span>${t.label}</span>${t.key ? `<span class="kbd">${t.key}</span>` : ''}`;
           tb.addEventListener('click', () => activateTab(t.id));
-          tabbar.appendChild(tb);
+          const targetBar = (t.row === 2 || (t.row !== 1 && !t.key && t.id !== 'webconfig'))
+            ? tabbar2
+            : tabbar;
+          targetBar.appendChild(tb);
 
           // Kachel
           if (!t.hideTile) {

@@ -35,7 +35,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -113,7 +113,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -138,7 +138,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -206,7 +206,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -269,7 +269,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -294,7 +294,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -372,7 +372,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -397,7 +397,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -412,17 +412,12 @@
           {
             "buttonMask": 8,
             "duration": 49998,
-            "waitDuration": 99996
+            "waitDuration": 83330
           },
           {
             "buttonMask": 192,
             "duration": 49998,
-            "waitDuration": 66664
-          },
-          {
-            "buttonMask": 192,
-            "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 192,
@@ -465,7 +460,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -490,7 +485,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -558,7 +553,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -588,7 +583,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -661,7 +656,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -686,7 +681,7 @@
           {
             "buttonMask": 32,
             "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 32,
@@ -701,17 +696,12 @@
           {
             "buttonMask": 8,
             "duration": 49998,
-            "waitDuration": 99996
+            "waitDuration": 83330
           },
           {
             "buttonMask": 192,
             "duration": 49998,
-            "waitDuration": 66664
-          },
-          {
-            "buttonMask": 192,
-            "duration": 49998,
-            "waitDuration": 66664
+            "waitDuration": 33332
           },
           {
             "buttonMask": 192,

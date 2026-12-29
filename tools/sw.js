@@ -6,12 +6,13 @@
 'use strict';
 
 const CACHE_PREFIX = 'gp2040-hub-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v11.1`;
+const CACHE_NAME = `${CACHE_PREFIX}v11.2`;
 
 const PRECACHE_URLS = [
   './gp2040-hub.html',
   './gp2040-ce-macros-offline.html',
   './fleet-manager.html',
+  './gp2040-macro-editor.html',
   './gpio-pinout-planner.html',
   './eeprom-budget-calc.html',
   './profile-matrix.html',

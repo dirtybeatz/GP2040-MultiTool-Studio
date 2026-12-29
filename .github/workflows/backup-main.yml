@@ -1,4 +1,4 @@
-name: Auto Backup (main)
+name: Auto Backup (main + Mirror)
 
 on:
   schedule:
@@ -35,3 +35,35 @@ jobs:
           archive: false
           retention-days: 30
           if-no-files-found: error
+
+  mirror-repo:
+    # Verhindert, dass der Job versehentlich im Backup-Repo oder einem Fork läuft
+    if: github.repository == 'dirtybeatz/GP2040-MultiTool-Studio'
+    runs-on: ubuntu-latest
+    env:
+      MIRROR_REPO: dirtybeatz/GP2040-MultiTool-Studio-Backup
+    steps:
+      - name: Prüfen, ob MIRROR_TOKEN gesetzt ist
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+        run: |
+          if [ -z "$MIRROR_TOKEN" ]; then
+            echo "Fehler: Das Secret MIRROR_TOKEN ist nicht gesetzt."
+            exit 1
+          fi
+
+      - name: Komplettes Repository klonen (bare)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --bare "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mirror-repo.git
+
+      - name: Alle Branches und Tags ins Backup-Repo spiegeln
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+        run: |
+          cd mirror-repo.git
+          git push --prune \
+            "https://x-access-token:${MIRROR_TOKEN}@github.com/${MIRROR_REPO}.git" \
+            "+refs/heads/*:refs/heads/*" \
+            "+refs/tags/*:refs/tags/*"

@@ -132,15 +132,11 @@ add_file() {
 WORKFLOWS=(
   ".github/workflows/_build-core.yml"
   ".github/workflows/build-firmware.yml"
-  ".github/workflows/flatbox_ultra.yml"
   ".github/workflows/haute42-s16.yml"
-  ".github/workflows/build_pico2w_16macros.yml"
-  ".github/workflows/build-16macros-ble.yml"
-  ".github/workflows/gp2040-modular.yml"
-  ".github/workflows/gp2040-modular-10macros.yml"
   ".github/workflows/tools-all-in-one.yml"
   ".github/workflows/validate-repo.yml"
-  ".github/workflows/actionlint.yml"
+  # Optional aktivieren, falls cleanup.yml ebenfalls im Gist gesichert werden soll:
+  # ".github/workflows/cleanup.yml"
 )
 for f in "${WORKFLOWS[@]}"; do
   base="$(basename "$f")"
@@ -157,7 +153,7 @@ if [[ "$INCLUDE_EXTRAS" == true ]]; then
   add_file "configs/FlatboxRev4/BoardConfig.h" "flatboxrev4_BoardConfig.h"
   add_file "configs/FlatboxRev4/flatboxrev4.h" "flatboxrev4_flatboxrev4.h"
   add_file "configs/Haute42COSMOX/BoardConfig.h" "haute42_BoardConfig.h"
-  add_file "README_HAUTE42_S16.md" "README_HAUTE42_S16.md"
+  add_file "docs/README_HAUTE42_S16.md" "README_HAUTE42_S16.md"
   add_file ".github/skills/dirty-skill-dirty/SKILL.md" "01_SKILL.md"
 fi
 

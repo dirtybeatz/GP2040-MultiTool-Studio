@@ -3,16 +3,18 @@ name: Validate Macros, Scripts & Workflows
 on:
   push:
     paths:
-      - "Makros/**"
       - "macros/**"
+      - "Makros/**"
+      - "Macros/**"
       - "**.json"
       - "tools/macro-validator.js"
       - ".github/workflows/**"
       - "scripts/**"
   pull_request:
     paths:
-      - "Makros/**"
       - "macros/**"
+      - "Makros/**"
+      - "Macros/**"
       - "**.json"
       - "tools/macro-validator.js"
       - ".github/workflows/**"
@@ -43,14 +45,11 @@ jobs:
       - name: JSON-Syntax & SOCD-Check (Shared Validator)
         shell: bash
         run: |
-          if [ -d "macros" ]; then
-            node tools/macro-validator.js --macros-dir macros --all-json
-            if [ -d "Makros" ]; then
-              node tools/macro-validator.js --macros-dir Makros
-            fi
-          else
-            node tools/macro-validator.js --macros-dir Makros --all-json
+          if [ -d "Makros" ] || [ -d "Macros" ]; then
+            echo "::error::Alter Ordner 'Makros/' oder 'Macros/' gefunden. Bitte alles in 'macros/' ablegen."
+            exit 1
           fi
+          node tools/macro-validator.js --macros-dir macros --all-json
 
       - name: Python einrichten
         uses: actions/setup-python@v5
@@ -60,8 +59,8 @@ jobs:
       - name: Python-Patch-Skripte auf Syntax prüfen
         shell: bash
         run: |
-          shopt -s nullglob
-          files=(scripts/*.py)
+          shopt -s nullglob globstar
+          files=(scripts/**/*.py)
           if [ ${#files[@]} -gt 0 ]; then
             python -m py_compile "${files[@]}"
             echo "OK: ${#files[@]} Python-Skripte syntaktisch gültig."

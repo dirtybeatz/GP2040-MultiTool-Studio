@@ -2,10 +2,10 @@ name: Tools All-in-One (Web-Configurator Sync + GitHub Pages)
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
     paths:
       - 'tools/**'
-      - 'Makros/**'
       - 'macros/**'
       - '.github/workflows/tools-all-in-one.yml'
   workflow_dispatch:
@@ -16,7 +16,7 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -28,6 +28,8 @@ jobs:
   sync-webconfig:
     name: Web-Configurator Sync (package.json + Navigation)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v4
@@ -153,34 +155,70 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Alle Web-Tools & Makro-Ordner in _site bündeln
+        shell: bash
+        env:
+          GITHUB_PAGES: "true"
         run: |
+          if [ ! -d "tools" ]; then
+            echo "::error::Ordner 'tools/' wurde im Repository nicht gefunden."
+            exit 1
+          fi
+
           rm -rf _site
           mkdir -p _site
           touch _site/.nojekyll
 
-          # 1) Alle Web-Dateien aus tools/ übernehmen (inkl. manueller tools/index.html)
-          #    Desktop-Skripte (.cmd, .ps1, .py) und das Duplikat werden ausgeschlossen
-          if [ -d "tools" ]; then
-            rsync -a \
-              --exclude='*.cmd' \
-              --exclude='*.ps1' \
-              --exclude='*.py' \
-              --exclude='toolsgist-revisions-explorer.html' \
-              tools/ _site/
-          fi
+          # 1) Web-Dateien aus tools/ übernehmen, lokale Skripte, Backups & Duplikat ausschließen
+          rsync -a \
+            --exclude='backups/' \
+            --exclude='downloads/' \
+            --exclude='__pycache__/' \
+            --exclude='*.py' \
+            --exclude='*.pyc' \
+            --exclude='*.cmd' \
+            --exclude='*.bat' \
+            --exclude='*.ps1' \
+            --exclude='*.sh' \
+            --exclude='*.uf2' \
+            --exclude='*.zip' \
+            --exclude='*.bundle' \
+            --exclude='*.log' \
+            --exclude='.DS_Store' \
+            --exclude='.gitignore' \
+            --exclude='.gitkeep' \
+            --exclude='toolsgist-revisions-explorer.html' \
+            tools/ _site/
 
-          # 2) Makro-Bibliotheken für direkten Browser-Zugriff mitkopieren (falls vorhanden)
-          if [ -d "Makros" ]; then
-            cp -r Makros _site/Makros
-          fi
+          # Leere Ordner entfernen (z. B. ein verbliebener tools/tools/-Ordner)
+          find _site -mindepth 1 -type d -empty -delete
+
+          # 2) Makro-Bibliothek für direkten Browser-Zugriff mitkopieren (falls vorhanden)
           if [ -d "macros" ]; then
-            cp -r macros _site/macros
+            rsync -a --exclude='.DS_Store' --exclude='.gitkeep' macros/ _site/macros/
           fi
 
-          # 3) Sicherheitsprüfung: index.html muss existieren
+          # 3) Startseite prüfen bzw. Weiterleitung index.html automatisch anlegen
           if [ ! -f "_site/index.html" ]; then
-            echo "::error::tools/index.html fehlt! Bitte lege deine Hub-Startseite unter tools/index.html ab."
-            exit 1
+            if [ ! -f "_site/gp2040-hub.html" ]; then
+              echo "::error::Weder tools/index.html noch tools/gp2040-hub.html gefunden! Bitte Dateien direkt (ohne Zwischenordner) in tools/ ablegen."
+              find tools -maxdepth 2 -not -path '*/.*' | sort
+              exit 1
+            fi
+            echo "::notice::tools/index.html fehlt – erzeuge automatische Weiterleitung auf ./gp2040-hub.html"
+            cat <<'EOF' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="de">
+          <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="0; url=./gp2040-hub.html">
+            <title>GP2040-CE Tools Hub</title>
+          </head>
+          <body>
+            <script>location.replace('./gp2040-hub.html' + location.search + location.hash);</script>
+            <p>Weiterleitung zum <a href="./gp2040-hub.html">GP2040-CE Tools Hub</a>…</p>
+          </body>
+          </html>
+          EOF
           fi
 
           echo "=== Gebündelte Dateien in _site (Tiefe 2) ==="

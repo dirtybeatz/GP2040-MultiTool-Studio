@@ -58,6 +58,9 @@ on:
         default: ""
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   build-haute42-s16:
     permissions:
@@ -92,3 +95,7 @@ jobs:
       side_swap_gpio_pin: ${{ inputs.side_swap_gpio_pin }}
       side_swap_guard_boardconfig: true
       side_swap_oled_mode: "bottom-right"
+      build_all_presets: false
+      min_webconfig_buffer: "32768"
+      arm_toolchain_version: "13.2.rel1"
+      eeprom_limit_bytes: "32768"

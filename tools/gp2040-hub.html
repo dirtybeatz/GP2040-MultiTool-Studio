@@ -1353,7 +1353,7 @@
       const DEFAULT_TOOL_URLS = {
         macro: './gp2040-ce-macros-offline.html',
         fleet: './fleet-manager.html',
-        layout: './gp2040_ce_hitbox_macro_studio.html',
+        layout: './gp2040-macro-editor.html',
         pinout: './gpio-pinout-planner.html',
         eeprom: './eeprom-budget-calc.html',
         profiles: './profile-matrix.html',
@@ -1458,6 +1458,10 @@
           // Migration alter Fleet-URL (Port 8765 -> lokales HTML ueber Unified Bridge)
           if (merged.toolUrls.fleet === 'http://127.0.0.1:8765' || merged.toolUrls.fleet === 'http://127.0.0.1:8765/') {
             merged.toolUrls.fleet = './fleet-manager.html';
+          }
+          // Migration alter Kachel-6-URL (Hitbox Studio -> Offline Macro Suite)
+          if (typeof merged.toolUrls.layout === 'string' && /(^|\/)gp2040_ce_hitbox_macro_studio\.html$/i.test(merged.toolUrls.layout.trim())) {
+            merged.toolUrls.layout = './gp2040-macro-editor.html';
           }
           // Wenn Hub lokal auf anderem Port laeuft und noch Standard-8787 gespeichert ist, anpassen
           if (isLocalHttpOrigin() && merged.baseUrl === 'http://127.0.0.1:8787' && location.origin !== 'http://127.0.0.1:8787') {

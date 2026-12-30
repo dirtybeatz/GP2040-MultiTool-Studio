@@ -1,4 +1,6 @@
-![GP2040-MultiTool-Studio — Macros,Web-config und — Bibliothek & Editor](./assets/banner.svg)
+<p align="center">
+  <img src="./assets/banner.jpeg" alt="GP2040-MultiTool-Studio — Macros, Web-Config — Bibliothek & Editor" width="520" />
+</p>
 
 Eine **eigenständige Offline-Webanwendung** (`gp2040-ce-macros-offline.html`, Single-File-HTML ohne externe Abhängigkeiten) zum Verwalten, Bearbeiten, Validieren, Simulieren und Exportieren von **GP2040-CE Makros** und Combo-Paketen – optimiert für Fighting Games wie *Mortal Kombat 11 (MK11)*, *Mortal Kombat XL* und *Dragon Ball FighterZ (DBFZ)*.
 
@@ -8,7 +10,7 @@ Funktioniert **100 % offline** per Doppelklick, lässt sich aber optional per **
 
 ---
 
-![Features](./assets/h2-features.svg)
+![Features](./assets/h2-features.jpeg)
 
 ### 1. Combo-Bibliothek (ZIP & JSON Import)
 - **Offline-ZIP-Entpacker:** Ziehe komplette `.zip`-Archive (inkl. Unterordner, Store & Deflate) oder einzelne `.json`-Dateien per Drag & Drop in den Browser.
@@ -44,7 +46,7 @@ Funktioniert **100 % offline** per Doppelklick, lässt sich aber optional per **
 
 ---
 
-![Nutzung & Deployment](./assets/h2-nutzung.svg)
+![Nutzung & Deployment](./assets/h2-nutzung.jpeg)
 
 ### Lokal nutzen (Offline)
 Einfach `gp2040-ce-macros-offline.html` (bzw. `index.html`) herunterladen und per Doppelklick in einem modernen Browser (Chrome, Edge, Firefox, Safari) öffnen – es wird kein Webserver und keine Internetverbindung benötigt.
@@ -60,7 +62,7 @@ Einfach `gp2040-ce-macros-offline.html` (bzw. `index.html`) herunterladen und pe
   2. Gehe im Repository auf **Settings → Pages** und wähle unter **Source** die Option **Deploy from a branch** sowie Branch (`main`) und Ordner (`/(root)` oder `/docs`).
   3. Speichere die Einstellungen – nach wenigen Minuten ist die Seite online.
 - **Im Tools Hub (`GitHub Actions`):**
-  Wenn die Datei in `tools/` liegt, veröffentlicht der Workflow `.github/workflows/deploy-pages.yml` den Ordner automatisch auf GitHub Pages (unter **Settings → Pages → Source: GitHub Actions**).
+  Wenn die Datei in `tools/` liegt, veröffentlicht der Workflow `.github/workflows/tools-all-in-one.yml` den Ordner automatisch auf GitHub Pages (unter **Settings → Pages → Source: GitHub Actions**).
 
 > **Hinweis zu USB Live über HTTPS:** Auf `https://...` (GitHub Pages) blockieren Browser direkte Anfragen an `http://192.168.7.1` (Mixed Content). Starte für Live-Sync einfach parallel `gp2040-bridge.cmd` auf deinem PC – das Makro-Studio nutzt dann automatisch `http://127.0.0.1:8787`.
 
@@ -68,6 +70,6 @@ Einfach `gp2040-ce-macros-offline.html` (bzw. `index.html`) herunterladen und pe
 
 ---
 
-![Lizenz](./assets/h2-lizenz.svg)
+![Lizenz](./assets/h2-lizenz.jpeg)
 
 Dieses Projekt steht zur freien privaten und Community-Nutzung zur Verfügung. GP2040-CE ist ein eigenständiges Open-Source-Firmware-Projekt.

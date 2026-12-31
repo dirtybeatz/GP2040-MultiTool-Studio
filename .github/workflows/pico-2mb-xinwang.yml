@@ -1,0 +1,103 @@
+# Ablageort im Repo: .github/workflows/pico-2mb-xinwang.yml
+# Zielboard: Xinwang RP2040-USB (Rev. 20241020) — 2-MB-Pico-Target
+# Features:  GP2040-CE v0.7.12 | 16 Web-Makros | 3 Hardcoded Banks | OLED | Side-Swap GP21
+# Hinweis:   Das Pico-Target kompiliert standardmäßig für 2 MB Flash (PICO_FLASH_SIZE_BYTES = 2097152).
+#            EEPROM-Pruning ist auf das Backup gp2040ce_backup_20261231030515654.gp2040 abgestimmt.
+
+name: Build Pico 2MB (16 Macros + 3 Banks + OLED + Side-Swap GP21)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_macro_inputs:
+        description: "Max. Inputs pro Makro-Slot (bei >32 KB EEPROM z. B. auf 16 oder 14 senken)"
+        required: false
+        type: string
+        default: "20"
+      side_swap_trigger:
+        description: "Side-Swap-Trigger-Modus (ggf. an _build-core.yml anpassen)"
+        required: false
+        type: choice
+        default: "GPIO_PIN"
+        options:
+          - "GPIO_PIN"
+          - "Toggle"
+          - "Slider"
+      side_swap_oled_mode:
+        description: "OLED-Anzeigemodus für Side-Swap"
+        required: false
+        type: string
+        default: "bottom-right"
+      suppress_select_output:
+        description: "Select-Ausgabe beim Bank-Wechsel unterdrücken"
+        required: false
+        type: boolean
+        default: false
+      prune_splash_image:
+        description: "Splash-Image prunen (false = Custom-Splash bleibt erhalten)"
+        required: false
+        type: boolean
+        default: false
+      create_release:
+        description: "GitHub Release nach dem Build erstellen"
+        required: false
+        type: boolean
+        default: false
+      release_as_draft:
+        description: "Release als Entwurf anlegen"
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: "Optionales Release-Tag (leer = automatisch)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-pico-2mb:
+    uses: ./.github/workflows/_build-core.yml
+    with:
+      # Target & Release
+      boards: "Pico"
+      release_prefix: "pico-2mb-xinwang-16m-gp21"
+      create_release: ${{ inputs.create_release }}
+      release_as_draft: ${{ inputs.release_as_draft }}
+      release_tag: ${{ inputs.release_tag }}
+
+      # 16 Web-Makros (falls _build-core.yml älter ist, ggf. macro_slots durch enable_8_macros ersetzen)
+      macro_slots: "16"
+      # enable_8_macros: true
+      max_macro_inputs: ${{ inputs.max_macro_inputs }}
+      enable_webconfig_buffers: true
+
+      # 3 Hardcoded Flash-ROM Banks & OLED-Status
+      enable_hardcoded_banks: true
+      suppress_select_output: ${{ inputs.suppress_select_output }}
+      enable_oled_bank_status: true
+
+      # Patch 05: EEPROM-Pruning (abgestimmt auf das finale .gp2040-Backup)
+      enable_patch_05: true
+      prune_wii: true
+      prune_he_trigger: true
+      prune_extra_profiles: true
+      prune_splash_image: ${{ inputs.prune_splash_image }}
+      prune_pcf8575: true
+      prune_reactive_led: true
+      prune_keyboard_host: true
+      prune_snes: true
+      prune_rotary: true
+      prune_buzzer: true
+
+      # Patch 07: Dual Directional Input & Gamepad USB Host (im Backup beide aktiv)
+      enable_patch_07_ddi_gusb: true
+
+      # Live P1/P2 Side-Swap auf GP21
+      enable_side_swap: true
+      side_swap_trigger: ${{ inputs.side_swap_trigger }}
+      side_swap_gpio_pin: "21"
+      side_swap_guard_boardconfig: true
+      side_swap_oled_mode: ${{ inputs.side_swap_oled_mode }}

@@ -6,7 +6,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'gp2040-hub-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v11.3`;
+const CACHE_NAME = `${CACHE_PREFIX}v11.4`;
 
 const PRECACHE_URLS = [
   './gp2040-hub.html',
@@ -28,6 +28,9 @@ const PRECACHE_URLS = [
   './uf2-inspector.html',
   './web-serial-monitor.html',
   './web-config.html',
+  './input-viewer.html',
+  './macro-mask-calc.html',
+  './firmware-hub.html',
   './gp2040-bridge-client.js',
   './manifest.json',
   './icons/icon.svg',

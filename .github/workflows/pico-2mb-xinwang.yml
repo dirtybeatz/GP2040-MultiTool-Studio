@@ -68,9 +68,9 @@ jobs:
       release_as_draft: ${{ inputs.release_as_draft }}
       release_tag: ${{ inputs.release_tag }}
 
-      # 16 Web-Makros über custom_patch_command (enable_8_macros muss false sein, um Kollisionen zu vermeiden)
-      enable_8_macros: false
-      custom_patch_command: "python3 scripts/patch_16_macros.py"
+      # 16 Web-Makros (falls _build-core.yml älter ist, ggf. macro_slots durch enable_8_macros ersetzen)
+      macro_slots: "16"
+      # enable_8_macros: true
       max_macro_inputs: ${{ inputs.max_macro_inputs }}
       enable_webconfig_buffers: true
 

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Input Viewer · GP2040 MultiTool Studio</title>
+<style>
+  :root{--bg:#0d1017;--card:#151a24;--card2:#1c2331;--bd:#283246;--txt:#e6ebf5;--mut:#93a0b8;--cy:#4f8cff;--pu:#a855f7;--gn:#2ecc71;--am:#f5a623;--rd:#ff5c6c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:16px}
+  body.embedded{padding:12px}
+  body.embedded .back{display:none}
+  .wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 16px}
+  .back{color:var(--cy);text-decoration:none;font-weight:600;font-size:.9rem;padding:6px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--card2)}
+  .back:hover{border-color:var(--cy)}
+  h1{font-size:1.15rem;display:flex;align-items:center;gap:8px}
+  .pill{font-size:.75rem;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--bd);color:var(--mut);font-family:monospace}
+  .pill.on{color:var(--gn);border-color:rgba(46,204,113,.45);background:rgba(46,204,113,.12)}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 14px}
+  select,button,label.chk{background:var(--card2);color:var(--txt);border:1px solid var(--bd);border-radius:7px;padding:7px 11px;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  button:hover,select:hover{border-color:var(--cy)}
+  button.pri{background:rgba(79,140,255,.16);border-color:var(--cy);color:var(--cy);font-weight:600}
+  button.rec{background:rgba(255,92,108,.16);border-color:var(--rd);color:#fca5a5}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .card h2{font-size:.9rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;align-items:center}
+  .pad{display:grid;grid-template-columns:1fr 1.6fr;gap:18px;align-items:center;padding:14px;background:var(--bg);border-radius:8px;border:1px solid var(--bd)}
+  .dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:6px;justify-content:center}
+  .btns{display:grid;grid-template-columns:repeat(4,52px);gap:8px;justify-content:center}
+  .aux{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;grid-column:1/-1;margin-top:4px}
+  .k{border-radius:50%;border:2px solid var(--bd);background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;color:var(--mut);transition:transform .04s,background .04s;user-select:none}
+  .k.sm{border-radius:7px;height:28px;padding:0 10px;font-size:.72rem}
+  .k.act{background:var(--cy);color:#fff;border-color:#fff;transform:scale(.94);box-shadow:0 0 12px rgba(79,140,255,.55)}
+  .k.dir.act{background:var(--pu);color:#fff;box-shadow:0 0 12px rgba(168,85,247,.55)}
+  .hist{max-height:460px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-family:ui-monospace,Consolas,monospace;font-size:.84rem}
+  .row{display:grid;grid-template-columns:46px 56px 1fr 118px;gap:8px;align-items:center;padding:5px 9px;background:var(--card2);border-radius:7px;border-left:3px solid var(--bd)}
+  .row.cur{border-left-color:var(--cy);background:#232c3d}
+  .row.neu{opacity:.55}
+  .arrow{font-size:1.1rem;text-align:center;color:var(--pu);font-weight:700}
+  .fr{color:var(--am);font-weight:700;text-align:right}
+  .tags{display:flex;flex-wrap:wrap;gap:4px}
+  .tag{padding:1px 6px;border-radius:5px;background:rgba(79,140,255,.16);border:1px solid rgba(79,140,255,.4);color:var(--cy);font-size:.76rem;font-weight:600}
+  .ms{color:var(--mut);font-size:.75rem;text-align:right}
+  .stats{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--mut)}
+  .stats b{color:var(--txt);font-family:monospace}
+  textarea{width:100%;height:110px;background:var(--bg);color:#93c5fd;border:1px solid var(--bd);border-radius:7px;padding:8px;font-family:monospace;font-size:.78rem;resize:vertical}
+  .toast{position:fixed;bottom:16px;right:16px;background:var(--gn);color:#04150a;padding:8px 14px;border-radius:7px;font-weight:700;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a class="back" href="gp2040-hub.html">← Hub</a>
+      <h1>Live Input Viewer &amp; 60-FPS Tester</h1>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="status" class="pill">Kein Gamepad (Button drücken)</span>
+      <span id="hz" class="pill">0 Hz</span>
+    </div>
+  </header>
+
+  <div class="bar">
+    <select id="padSel"><option value="-1">Auto / Tastatur-Fallback</option></select>
+    <select id="lblMode">
+      <option value="gp">Labels: GP2040-CE</option>
+      <option value="ps4">Labels: PS4</option>
+      <option value="mk" selected>Labels: MK (1/2/3/4)</option>
+      <option value="xi">Labels: XInput</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="hideNeu"> Neutral ausblenden</label>
+    <label class="chk"><input type="checkbox" id="snap60" checked> Export auf 60 FPS (16666 µs)</label>
+    <button id="btnPause">Pause</button>
+    <button id="btnClear">Leeren</button>
+    <button id="btnExport" class="pri">Als GP2040-JSON</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span>Input-History (neueste oben)</span><span id="cnt" class="pill">0 Einträge</span></h2>
+      <div id="hist" class="hist"></div>
+      <div class="stats">
+        <span>Gesamt (sichtbar): <b id="totF">0f</b> (<b id="totMs">0 ms</b>)</span>
+        <span>Aktuelle Maske: <b id="curMask">0</b> (<b id="curHex">0x0</b>)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Live-Layout</span><span class="pill">1f = 16,666 ms</span></h2>
+      <div class="pad">
+        <div class="dpad">
+          <div></div><div class="k dir" data-bit="16">▲</div><div></div>
+          <div class="k dir" data-bit="18">◄</div><div class="k" style="border-style:dashed;font-size:.65rem">N</div><div class="k dir" data-bit="19">►</div>
+          <div></div><div class="k dir" data-bit="17">▼</div><div></div>
+        </div>
+        <div class="btns">
+          <div class="k" data-bit="2"></div><div class="k" data-bit="3"></div><div class="k" data-bit="5"></div><div class="k" data-bit="4"></div>
+          <div class="k" data-bit="0"></div><div class="k" data-bit="1"></div><div class="k" data-bit="7"></div><div class="k" data-bit="6"></div>
+        </div>
+        <div class="aux">
+          <div class="k sm" data-bit="8"></div>
+          <div class="k sm" data-bit="9"></div>
+          <div class="k sm" data-bit="10"></div>
+          <div class="k sm" data-bit="11"></div>
+          <div class="k sm" data-bit="12"></div>
+          <div class="k sm" data-bit="13"></div>
+        </div>
+      </div>
+      <div style="font-size:.78rem;color:var(--mut);line-height:1.45">
+        <b>Tastatur-Test:</b> <code>WASD</code> = D-Pad · <code>J/K/L/;</code> = B1/B2/R2/L2 · <code>U/I/O/P</code> = B3/B4/R1/L1 · <code>Backspace/Enter</code> = S1/S2
+      </div>
+      <h2><span>JSON-Vorschau (Chronologisch)</span></h2>
+      <textarea id="jsonOut" readonly placeholder="Klicke auf 'Als GP2040-JSON', um die History zu exportieren..."></textarea>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast">Kopiert!</div>
+
+<script>
+if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('embedded');
+
+const FRAME_MS = 1000 / 60, FRAME_US = 16666, MAX_ROWS = 120;
+const GP_MAP = [
+  [0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],
+  [8,8],[9,9],[10,10],[11,11],[16,12],[17,13],
+  [12,16],[13,17],[14,18],[15,19]
+];
+const KB_MAP = {
+  KeyW:16,ArrowUp:16, KeyS:17,ArrowDown:17, KeyA:18,ArrowLeft:18, KeyD:19,ArrowRight:19,
+  KeyJ:0, KeyK:1, KeyU:2, KeyI:3, KeyP:4, KeyO:5, Semicolon:6, KeyL:7,
+  Backspace:8, Enter:9, KeyN:10, KeyM:11, KeyH:12, KeyT:13
+};
+const LABELS = {
+  gp:{0:'B1',1:'B2',2:'B3',3:'B4',4:'L1',5:'R1',6:'L2',7:'R2',8:'S1',9:'S2',10:'L3',11:'R3',12:'A1',13:'A2'},
+  ps4:{0:'✕',1:'○',2:'□',3:'△',4:'L1',5:'R1',6:'L2',7:'R2',8:'SHR',9:'OPT',10:'L3',11:'R3',12:'PS',13:'TP'},
+  mk:{0:'3',1:'4',2:'1',3:'2',4:'THW',5:'AMP',6:'FLP',7:'BLK',8:'SEL',9:'OPT',10:'L3',11:'R3',12:'PS',13:'TP'},
+  xi:{0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',6:'LT',7:'RT',8:'BCK',9:'STA',10:'LS',11:'RS',12:'GDE',13:'CAP'}
+};
+const ARROWS = {
+  0:['·','5'], 1:['↑','8'], 2:['↓','2'], 4:['←','4'], 8:['→','6'],
+  5:['↖','7'], 9:['↗','9'], 6:['↙','1'], 10:['↘','3']
+};
+
+let kbMask = 0, lastMask = 0, paused = false, dirty = true;
+let entries = [];
+let polls = 0, lastHzT = performance.now();
+
+const $ = id => document.getElementById(id);
+const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1400); };
+
+function updateLabels(){
+  const m = LABELS[$('lblMode').value];
+  document.querySelectorAll('.k[data-bit]').forEach(el => {
+    const b = +el.dataset.bit;
+    if (b < 16) el.textContent = m[b] || '';
+  });
+  dirty = true;
+}
+function refreshPads(){
+  const sel = $('padSel'), cur = sel.value;
+  sel.innerHTML = '<option value="-1">Auto / Tastatur-Fallback</option>';
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let found = null;
+  for (const p of pads){
+    if (!p) continue;
+    if (!found) found = p;
+    const o = document.createElement('option');
+    o.value = p.index; o.textContent = `#${p.index}: ${p.id.slice(0,42)}`;
+    sel.appendChild(o);
+  }
+  sel.value = cur;
+  const st = $('status');
+  if (found){ st.textContent = `Verbunden: ${found.id.slice(0,28)}`; st.classList.add('on'); }
+  else { st.textContent = 'Kein Gamepad (Button drücken)'; st.classList.remove('on'); }
+}
+
+function readMask(){
+  let mask = kbMask;
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const idx = +$('padSel').value;
+  const p = idx >= 0 ? pads[idx] : Array.from(pads).find(Boolean);
+  if (p){
+    for (const [gi, bit] of GP_MAP){
+      const b = p.buttons[gi];
+      if (b && (b.pressed || b.value > 0.5)) mask |= (1 << bit);
+    }
+    if (p.axes.length >= 2){
+      if (p.axes[0] < -0.5) mask |= (1 << 18);
+      if (p.axes[0] >  0.5) mask |= (1 << 19);
+      if (p.axes[1] < -0.5) mask |= (1 << 16);
+      if (p.axes[1] >  0.5) mask |= (1 << 17);
+    }
+  }
+  if ((mask & (1<<18)) && (mask & (1<<19))) mask &= ~((1<<18)|(1<<19));
+  if ((mask & (1<<16)) && (mask & (1<<17))) mask &= ~((1<<16)|(1<<17));
+  return mask >>> 0;
+}
+
+function poll(){
+  const now = performance.now();
+  polls++;
+  if (now - lastHzT >= 500){
+    $('hz').textContent = Math.round(polls * 1000 / (now - lastHzT)) + ' Hz';
+    polls = 0; lastHzT = now;
+  }
+  if (paused) return;
+  const m = readMask();
+  if (m !== lastMask){
+    if (entries.length) entries[0].end = now;
+    entries.unshift({mask: m, start: now, end: null});
+    if (entries.length > MAX_ROWS) entries.length = MAX_ROWS;
+    lastMask = m;
+    dirty = true;
+  }
+}
+
+function render(){
+  const now = performance.now();
+  if (dirty){
+    dirty = false;
+    $('curMask').textContent = lastMask;
+    $('curHex').textContent = '0x' + lastMask.toString(16).toUpperCase();
+    document.querySelectorAll('.k[data-bit]').forEach(el => {
+      el.classList.toggle('act', !!(lastMask & (1 << +el.dataset.bit)));
+    });
+    const L = LABELS[$('lblMode').value], hideN = $('hideNeu').checked;
+    const list = hideN ? entries.filter(e => e.mask !== 0) : entries;
+    $('cnt').textContent = `${list.length} Einträge`;
+    let html = '', sumMs = 0;
+    list.forEach((e, i) => {
+      const dur = (e.end ?? now) - e.start;
+      sumMs += dur;
+      const fr = Math.max(1, Math.round(dur / FRAME_MS));
+      const dp = (e.mask >>> 16) & 0xF;
+      const [ar, num] = ARROWS[dp] || ['·','5'];
+      let tags = '';
+      for (let b = 0; b < 14; b++){
+        if (e.mask & (1 << b)) tags += `<span class="tag">${L[b]}</span>`;
+      }
+      if (!tags && !dp) tags = '<span style="color:var(--mut)">NEUTRAL</span>';
+      html += `<div class="row ${i===0&&!e.end?'cur':''} ${e.mask===0?'neu':''}" data-idx="${i}">
+        <div class="fr">${fr}f</div>
+        <div class="arrow">${ar}<sub style="font-size:.6rem;color:var(--mut)">${num}</sub></div>
+        <div class="tags">${tags}</div>
+        <div class="ms">${dur.toFixed(1)} ms</div>
+      </div>`;
+    });
+    $('hist').innerHTML = html;
+    $('totF').textContent = Math.round(sumMs / FRAME_MS) + 'f';
+    $('totMs').textContent = sumMs.toFixed(1) + ' ms';
+  } else if (!paused && entries.length && entries[0].end === null){
+    const first = $('hist').querySelector('.row.cur');
+    if (first){
+      const dur = now - entries[0].start;
+      first.querySelector('.fr').textContent = Math.max(1, Math.round(dur / FRAME_MS)) + 'f';
+      first.querySelector('.ms').textContent = dur.toFixed(1) + ' ms';
+    }
+  }
+  requestAnimationFrame(render);
+}
+
+function exportJSON(){
+  const snap = $('snap60').checked;
+  const chrono = [...entries].reverse().filter(e => e.end !== null);
+  const steps = [];
+  for (let i = 0; i < chrono.length; i++){
+    const e = chrono[i];
+    if (e.mask === 0) continue;
+    let dur = Math.max(1000, Math.round((e.end - e.start) * 1000));
+    let wait = 0;
+    if (i + 1 < chrono.length && chrono[i+1].mask === 0){
+      wait = Math.round((chrono[i+1].end - chrono[i+1].start) * 1000);
+    }
+    if (snap){
+      dur = Math.max(FRAME_US, Math.round(dur / FRAME_US) * FRAME_US);
+      wait = Math.round(wait / FRAME_US) * FRAME_US;
+    }
+    steps.push({buttonMask: e.mask, duration: dur, waitDuration: wait});
+  }
+  const txt = JSON.stringify(steps, null, 2);
+  $('jsonOut').value = txt;
+  navigator.clipboard?.writeText(txt).then(()=>toast(`${steps.length} Steps kopiert!`));
+}
+
+window.addEventListener('gamepadconnected', refreshPads);
+window.addEventListener('gamepaddisconnected', refreshPads);
+window.addEventListener('keydown', e => { if (KB_MAP[e.code]!==undefined && !e.repeat){ kbMask |= (1<<KB_MAP[e.code]); }});
+window.addEventListener('keyup', e => { if (KB_MAP[e.code]!==undefined){ kbMask &= ~(1<<KB_MAP[e.code]); }});
+$('lblMode').onchange = updateLabels;
+$('hideNeu').onchange = () => dirty = true;
+$('btnPause').onclick = () => { paused = !paused; $('btnPause').textContent = paused ? 'Weiter' : 'Pause'; $('btnPause').classList.toggle('rec', paused); };
+$('btnClear').onclick = () => { entries = []; lastMask = 0; dirty = true; $('jsonOut').value = ''; };
+$('btnExport').onclick = exportJSON;
+
+updateLabels(); refreshPads();
+setInterval(poll, 1);
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

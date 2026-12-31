@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firmware Hub · GP2040 MultiTool Studio</title>
+<style>
+  :root{--bg:#0d1017;--card:#151a24;--card2:#1c2331;--bd:#283246;--txt:#e6ebf5;--mut:#93a0b8;--cy:#4f8cff;--pu:#a855f7;--gn:#2ecc71;--am:#f5a623;--rd:#ff5c6c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:16px}
+  body.embedded{padding:12px}
+  body.embedded .back.hub-back{display:none}
+  .wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 16px}
+  .back{color:var(--cy);text-decoration:none;font-weight:600;font-size:.9rem;padding:6px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--card2)}
+  .back:hover{border-color:var(--cy)}
+  h1{font-size:1.15rem}
+  .pill{font-size:.75rem;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--bd);color:var(--mut);font-family:monospace}
+  .pill.ok{color:var(--gn);border-color:rgba(46,204,113,.45);background:rgba(46,204,113,.12)}
+  .pill.err{color:#fca5a5;border-color:rgba(255,92,108,.45);background:rgba(255,92,108,.12)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  input,button,select{background:var(--card2);color:var(--txt);border:1px solid var(--bd);border-radius:7px;padding:7px 11px;font-size:.84rem}
+  button{cursor:pointer}
+  button:hover{border-color:var(--cy)}
+  button.pri{background:rgba(79,140,255,.16);border-color:var(--cy);color:var(--cy);font-weight:600}
+  button.gn{background:rgba(46,204,113,.15);border-color:var(--gn);color:#86efac;font-weight:600}
+  button.am{background:rgba(245,166,35,.16);border-color:var(--am);color:#fcd34d;font-weight:600}
+  .filters{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:5px 11px;border-radius:999px;background:var(--card2);border:1px solid var(--bd);font-size:.8rem;cursor:pointer;color:var(--mut)}
+  .chip.on{background:rgba(79,140,255,.16);border-color:var(--cy);color:var(--cy);font-weight:600}
+  .rel{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .rel-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+  .rel-title{font-weight:700;font-size:1rem}
+  .asset{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 10px;background:var(--card2);border-radius:7px;border:1px solid var(--bd)}
+  @media(max-width:720px){.asset{grid-template-columns:1fr auto}}
+  .aname{font-family:ui-monospace,Consolas,monospace;font-size:.83rem;word-break:break-all}
+  .drop{border:2px dashed var(--bd);border-radius:9px;padding:18px;text-align:center;color:var(--mut);font-size:.85rem;transition:.15s;cursor:pointer}
+  .drop.over{border-color:var(--cy);background:rgba(79,140,255,.08);color:var(--txt)}
+  pre{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:10px;overflow-x:auto;font-size:.76rem;color:#cbd5e1;line-height:1.4}
+  details summary{cursor:pointer;font-size:.84rem;color:var(--mut);font-weight:600}
+  .log{font-family:monospace;font-size:.78rem;color:var(--gn);min-height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a class="back hub-back" href="gp2040-hub.html">← Hub</a>
+      <h1>Firmware Hub &amp; UF2 Flash-Helper</h1>
+    </div>
+    <div class="row">
+      <span id="bridgeBadge" class="pill">Bridge: prüfe…</span>
+      <span id="driveBadge" class="pill">Kein RPI-RP2 gewählt</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <input id="repo" value="dirtybeatz/GP2040-MultiTool-Studio" style="flex:1;min-width:240px;font-family:monospace" placeholder="owner/repo">
+      <input id="bridgeUrl" value="http://127.0.0.1:8787" style="width:190px;font-family:monospace" placeholder="Bridge URL">
+      <input id="token" type="password" style="width:170px" placeholder="GitHub PAT (optional)">
+      <button id="btnLoad" class="pri">Releases laden</button>
+      <a id="actLink" class="back" target="_blank" rel="noopener">Actions ↗</a>
+    </div>
+    <div class="row">
+      <button id="btnPickDrive" class="gn">RPI-RP2 / RP2350 Ordner wählen (Chrome/Edge)</button>
+      <button id="btnBootsel" class="am">Controller → BOOTSEL</button>
+      <span style="font-size:.78rem;color:var(--mut)">Hardware-Kombi: <b>S1 + S2 + UP</b> beim Einstecken (oder <b>BOOTSEL</b>-Taster auf dem Board).</span>
+    </div>
+    <div id="drop" class="drop">
+      Lokale <b>.uf2</b>-Datei hierher ziehen (oder klicken), um sie direkt auf das gewählte Laufwerk bzw. über die Bridge zu flashen.
+      <input id="fileIn" type="file" accept=".uf2" hidden>
+    </div>
+    <div id="log" class="log"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div id="filters" class="filters"></div>
+      <span id="relCount" class="pill">0 Builds</span>
+    </div>
+    <div id="list" style="display:grid;gap:12px"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Python-Snippet: Optionaler UF2-Flash-Endpoint für gp2040-bridge.py</summary>
+      <pre style="margin-top:8px"># Falls gp2040-bridge.py direkt auf RPI-RP2 / RP2350 kopieren soll (Standardbibliothek):
+import os, string
+
+def find_rp2_drives():
+    found = []
+    for d in string.ascii_uppercase:
+        p = f"{d}:\\"
+        if os.path.exists(os.path.join(p, "INFO_UF2.TXT")):
+            found.append(p)
+    return found
+
+# POST /api/flash-uf2  -> Body: rohe .uf2-Bytes, Header X-Filename: build.uf2
+# speichert direkt nach os.path.join(drives[0], filename)</pre>
+    </details>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+if (params.get('embed') === '1') document.body.classList.add('embedded');
+
+const BOARDS = [
+  ['all','Alle'],
+  ['haute42','Haute42 S16',/haute|s16|cosmox/i],
+  ['flatbox','Flatbox Ultra',/flatbox/i],
+  ['pico2mb','Pico 2MB',/2mb|xinwang/i],
+  ['pico4mb','Pico 4MB / 16M',/4mb|16macro/i],
+  ['pico2w','Pico 2 / 2W',/pico2|rp2350/i],
+  ['pico','Pico (Std)',/pico/i]
+];
+const $ = id => document.getElementById(id);
+let releases = [], activeFilter = 'all', dirHandle = null, bridgeOnline = false;
+
+const setLog = (msg, isErr=false) => { const l=$('log'); l.textContent = msg; l.style.color = isErr ? '#fca5a5' : '#2ecc71'; };
+const fmtSize = b => b > 1048576 ? (b/1048576).toFixed(2)+' MB' : Math.round(b/1024)+' KB';
+
+function matchBoard(name){
+  for (const [id, lbl, rx] of BOARDS){
+    if (rx && rx.test(name)) return {id, lbl};
+  }
+  return {id:'other', lbl:'Sonstige'};
+}
+
+function renderFilters(){
+  $('filters').innerHTML = BOARDS.map(([id,lbl]) =>
+    `<button class="chip ${activeFilter===id?'on':''}" data-f="${id}">${lbl}</button>`
+  ).join('') + `<button class="chip ${activeFilter==='other'?'on':''}" data-f="other">Sonstige</button>`;
+  $('filters').querySelectorAll('.chip').forEach(c => c.onclick = () => { activeFilter = c.dataset.f; renderFilters(); renderReleases(); });
+}
+
+async function checkBridge(){
+  const url = $('bridgeUrl').value.replace(/\/$/,'');
+  const b = $('bridgeBadge');
+  try {
+    const r = await fetch(url + '/bridge/health', {signal: AbortSignal.timeout(1500)}).catch(()=>fetch(url + '/api/getFirmwareVersion', {signal: AbortSignal.timeout(1500)}));
+    bridgeOnline = r.ok || r.status === 502;
+    b.textContent = r.ok ? 'Bridge: Online' : 'Bridge: Proxy OK';
+    b.className = 'pill ok';
+  } catch {
+    bridgeOnline = false;
+    b.textContent = 'Bridge: Offline'; b.className = 'pill err';
+  }
+}
+
+async function loadReleases(){
+  const repo = $('repo').value.trim();
+  const tok = $('token').value.trim();
+  localStorage.setItem('gp2040_fw_repo', repo);
+  localStorage.setItem('gp2040_fw_bridge', $('bridgeUrl').value.trim());
+  $('actLink').href = `https://github.com/${repo}/actions`;
+  $('list').innerHTML = '<div style="color:var(--mut)">Lade Releases von GitHub…</div>';
+  const headers = {'Accept':'application/vnd.github+json'};
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=15`, {headers});
+    if (!r.ok) throw new Error(`HTTP ${r.status} (${r.status===404?'Repo/Release nicht gefunden oder privat':'Rate-Limit?'})`);
+    releases = await r.json();
+    renderReleases();
+  } catch(e){
+    $('list').innerHTML = `<div style="color:#fca5a5">Fehler: ${e.message}. Tipp: GitHub-Actions-Artifacts findest du oben über <b>Actions ↗</b>.</div>`;
+  }
+}
+
+function renderReleases(){
+  let total = 0;
+  const html = releases.map(rel => {
+    const assets = (rel.assets || []).filter(a => a.name.toLowerCase().endsWith('.uf2'))
+      .filter(a => activeFilter === 'all' || matchBoard(a.name).id === activeFilter);
+    if (!assets.length) return '';
+    total += assets.length;
+    const dt = new Date(rel.published_at || rel.created_at).toLocaleDateString('de-DE');
+    const rows = assets.map(a => {
+      const brd = matchBoard(a.name).lbl;
+      return `<div class="asset">
+        <div class="aname">${a.name}</div>
+        <span class="pill">${brd}</span>
+        <span class="pill">${fmtSize(a.size)}</span>
+        <div class="row">
+          <a class="back" href="${a.browser_download_url}" target="_blank" rel="noopener">↓ DL</a>
+          <button class="gn" onclick="flashFromUrl('${a.browser_download_url}','${a.name}')">Flash</button>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="rel">
+      <div class="rel-head">
+        <div class="rel-title">${rel.name || rel.tag_name} <span class="pill">${rel.tag_name}</span> ${rel.prerelease?'<span class="pill">Pre</span>':''}</div>
+        <span class="pill">${dt}</span>
+      </div>
+      ${rows}
+      ${rel.body ? `<details><summary>Release Notes</summary><pre style="margin-top:6px;white-space:pre-wrap">${rel.body.replace(/</g,'&lt;')}</pre></details>` : ''}
+    </div>`;
+  }).join('');
+  $('relCount').textContent = `${total} .uf2 Dateien`;
+  $('list').innerHTML = html || '<div style="color:var(--mut)">Keine passenden .uf2-Dateien in den Releases gefunden.</div>';
+}
+
+async function flashBytes(bytes, filename){
+  if (dirHandle){
+    try {
+      setLog(`Schreibe ${filename} (${fmtSize(bytes.byteLength)}) auf ${dirHandle.name}…`);
+      const fh = await dirHandle.getFileHandle(filename, {create: true});
+      const wr = await fh.createWritable();
+      await wr.write(bytes);
+      await wr.close();
+      setLog(`${filename} geflasht! Der Controller startet jetzt automatisch neu.`);
+      return;
+    } catch(e){ setLog(`Ordner-Fehler: ${e.message}`, true); return; }
+  }
+  if (bridgeOnline){
+    const url = $('bridgeUrl').value.replace(/\/$/,'') + '/api/flash-uf2';
+    try {
+      setLog(`Sende ${filename} an lokale Bridge…`);
+      const r = await fetch(url, {method:'POST', headers:{'X-Filename':filename}, body:bytes});
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setLog(`${filename} über Bridge geflasht!`);
+      return;
+    } catch(e){ setLog(`Bridge-Flash fehlgeschlagen (${e.message}) – prüfe /api/flash-uf2 oder wähle oben den RPI-RP2-Ordner.`, true); return; }
+  }
+  setLog('Bitte zuerst oben den RPI-RP2-Ordner wählen oder die lokale Bridge starten.', true);
+}
+
+window.flashFromUrl = async (url, name) => {
+  try {
+    setLog(`Lade ${name} herunter…`);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    await flashBytes(await r.arrayBuffer(), name);
+  } catch(e){
+    setLog(`Direkt-Download im Browser blockiert (GitHub CORS). Lade ${name} per "↓ DL" herunter und ziehe die Datei oben in das Drop-Feld.`, true);
+  }
+};
+
+$('btnPickDrive').onclick = async () => {
+  if (!window.showDirectoryPicker){ setLog('Dein Browser unterstützt showDirectoryPicker nicht (bitte Chrome/Edge nutzen).', true); return; }
+  try {
+    dirHandle = await window.showDirectoryPicker({mode:'readwrite'});
+    const b = $('driveBadge'); b.textContent = `Ziel: ${dirHandle.name}`; b.className = 'pill ok';
+    setLog(`Laufwerk "${dirHandle.name}" bereit.`);
+  } catch(e){ if (e.name !== 'AbortError') setLog(e.message, true); }
+};
+
+$('btnBootsel').onclick = async () => {
+  if (!confirm('Controller wirklich in den BOOTSEL-Modus (Flash-Laufwerk) neu starten?')) return;
+  const url = $('bridgeUrl').value.replace(/\/$/,'');
+  try {
+    setLog('Sende BOOTSEL-Reboot-Befehl (bootMode=2)…');
+    const r = await fetch(url + '/api/reboot', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({bootMode:2})});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    setLog('BOOTSEL-Befehl gesendet. Warte auf RPI-RP2-Laufwerk.');
+  } catch(e){ setLog(`Reboot über Bridge fehlgeschlagen (${e.message}). Nutze alternativ S1 + S2 + UP beim Einstecken.`, true); }
+};
+
+window.addEventListener('message', ev => {
+  const m = ev.data;
+  if (m && m.type === 'gp2040:bridge-config' && m.baseUrl) {
+    $('bridgeUrl').value = m.baseUrl.replace(/\/$/,'');
+    checkBridge();
+  }
+});
+
+const drop = $('drop');
+drop.onclick = () => $('fileIn').click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) flashBytes(await f.arrayBuffer(), f.name); };
+$('fileIn').onchange = async e => { const f = e.target.files[0]; if (f) flashBytes(await f.arrayBuffer(), f.name); e.target.value=''; };
+
+$('btnLoad').onclick = () => { checkBridge(); loadReleases(); };
+if (localStorage.getItem('gp2040_fw_repo')) $('repo').value = localStorage.getItem('gp2040_fw_repo');
+if (params.get('bridge')) $('bridgeUrl').value = params.get('bridge').replace(/\/$/,'');
+else if (localStorage.getItem('gp2040_fw_bridge')) $('bridgeUrl').value = localStorage.getItem('gp2040_fw_bridge');
+
+renderFilters(); checkBridge(); loadReleases();
+</script>
+</body>
+</html>

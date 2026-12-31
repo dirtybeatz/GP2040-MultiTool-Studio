@@ -1,0 +1,216 @@
+name: Build Pico 4MB (16 Macros + 3 Banks + OLED + Side-Swap GP21)
+
+on:
+  workflow_dispatch:
+    inputs:
+      side_swap_gpio_pin:
+        description: "GPIO-Pin für Quick-Side-Swap (CE = 21)"
+        type: string
+        required: true
+        default: "21"
+      flash_size_bytes:
+        description: "Flash-Größe in Bytes (W25Q32 = 4194304 = 4 MB)"
+        type: string
+        required: true
+        default: "4194304"
+      use_generic_03h_boot2:
+        description: "Fallback-Bootloader GENERIC_03H (aktivieren, falls W25Q32FV nicht startet)"
+        type: boolean
+        required: false
+        default: false
+      prune_addons:
+        description: "Unnötige Add-ons mit 05_prune_addons.py entfernen (spart SRAM/EEPROM)"
+        type: boolean
+        required: false
+        default: true
+      oled_sda_pin:
+        description: "Optional: OLED SDA-Pin überschreiben (leer = Pico-Standard)"
+        type: string
+        required: false
+        default: ""
+      oled_scl_pin:
+        description: "Optional: OLED SCL-Pin überschreiben (leer = Pico-Standard)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  BOARD_CONFIG: Pico
+  SIDE_SWAP_PIN: ${{ inputs.side_swap_gpio_pin }}
+  FLASH_SIZE_BYTES: ${{ inputs.flash_size_bytes }}
+
+jobs:
+  build-pico-4mb:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: ARM-Toolchain & Build-Tools installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            ninja-build \
+            build-essential \
+            gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib
+
+      - name: 4-MB-Board-Header für W25Q32 erzeugen
+        shell: bash
+        run: |
+          mkdir -p "${{ github.workspace }}/.github/tmp-boards"
+          cat <<EOF > "${{ github.workspace }}/.github/tmp-boards/pico_4mb.h"
+          #ifndef _BOARDS_PICO_4MB_H
+          #define _BOARDS_PICO_4MB_H
+
+          #define PICO_FLASH_SIZE_BYTES (${FLASH_SIZE_BYTES})
+          EOF
+
+          if [ "${{ inputs.use_generic_03h_boot2 }}" = "true" ]; then
+            cat <<'EOF' >> "${{ github.workspace }}/.github/tmp-boards/pico_4mb.h"
+          #define PICO_BOOT_STAGE2_CHOOSE_W25Q080 0
+          #define PICO_BOOT_STAGE2_CHOOSE_GENERIC_03H 1
+          EOF
+          fi
+
+          cat <<'EOF' >> "${{ github.workspace }}/.github/tmp-boards/pico_4mb.h"
+          #include "boards/pico.h"
+
+          #endif
+          EOF
+
+          echo "=== pico_4mb.h ==="
+          cat "${{ github.workspace }}/.github/tmp-boards/pico_4mb.h"
+
+      - name: 16 Makro-Slots & 64-KB-FlashPROM patchen
+        run: |
+          test -f scripts/patch_16_macros.py || { echo "Fehlt: scripts/patch_16_macros.py"; exit 1; }
+          python3 scripts/patch_16_macros.py
+
+      - name: WebConfig HTTP-POST-Puffer patchen
+        run: |
+          if [ -f scripts/02_patch_webconfig_buffers.mjs ]; then
+            node scripts/02_patch_webconfig_buffers.mjs
+          else
+            echo "::warning::scripts/02_patch_webconfig_buffers.mjs nicht gefunden – bitte 32-KB-HTTP-POST-Puffer in webconfig.cpp prüfen!"
+          fi
+
+      - name: 3 Hardcoded Flash-ROM-Bänke & Select-On-Release anwenden
+        run: |
+          test -f scripts/03_apply_hardcoded_banks.py || { echo "Fehlt: scripts/03_apply_hardcoded_banks.py"; exit 1; }
+          python3 scripts/03_apply_hardcoded_banks.py
+
+      - name: OLED-Bank-Statusanzeige patchen
+        run: |
+          test -f scripts/04_patch_oled_bank_status.py || { echo "Fehlt: scripts/04_patch_oled_bank_status.py"; exit 1; }
+          python3 scripts/04_patch_oled_bank_status.py
+
+      - name: Add-on-Pruning ausführen (optional)
+        if: ${{ inputs.prune_addons }}
+        run: |
+          if [ -f scripts/05_prune_addons.py ]; then
+            python3 scripts/05_prune_addons.py
+          else
+            echo "::warning::scripts/05_prune_addons.py nicht gefunden – übersprungen."
+          fi
+
+      - name: GPIO für Side-Swap (CE = 21) freigeben & optional OLED-Pins setzen
+        shell: bash
+        env:
+          OLED_SDA: ${{ inputs.oled_sda_pin }}
+          OLED_SCL: ${{ inputs.oled_scl_pin }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib, sys
+
+          cfg = pathlib.Path("configs/Pico/BoardConfig.h")
+          if not cfg.exists():
+              sys.exit(f"Nicht gefunden: {cfg}")
+
+          text = cfg.read_text(encoding="utf-8")
+          pin = os.environ["SIDE_SWAP_PIN"].strip()
+
+          # GPIO_PIN_21 von A2 (Touchpad) auf NONE setzen
+          pattern = rf"(#define\s+GPIO_PIN_{re.escape(pin)}\s+)GpioAction::\w+"
+          new_text, count = re.subn(pattern, r"\1GpioAction::NONE", text)
+          if count == 0:
+              print(f"::warning::GPIO_PIN_{pin} wurde in {cfg} nicht als GpioAction-Zeile gefunden – bitte prüfen.")
+          else:
+              print(f"OK: GPIO_PIN_{pin} in {cfg} auf GpioAction::NONE gesetzt ({count}x).")
+              text = new_text
+
+          # Optional: I2C-Pins für OLED anpassen, falls von 0/1 abweichend
+          sda = os.environ.get("OLED_SDA", "").strip()
+          scl = os.environ.get("OLED_SCL", "").strip()
+          if sda:
+              text, c = re.subn(r"(#define\s+I2C0_PIN_SDA\s+)-?\d+", rf"\g<1>{sda}", text)
+              print(f"I2C0_PIN_SDA -> {sda} (Ersetzungen: {c})")
+          if scl:
+              text, c = re.subn(r"(#define\s+I2C0_PIN_SCL\s+)-?\d+", rf"\g<1>{scl}", text)
+              print(f"I2C0_PIN_SCL -> {scl} (Ersetzungen: {c})")
+
+          cfg.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Quick-Side-Swap auf GPIO patchen (mit BoardConfig-Guard)
+        run: |
+          test -f scripts/06_patch_p1_p2_side_swap.py || { echo "Fehlt: scripts/06_patch_p1_p2_side_swap.py"; exit 1; }
+          python3 scripts/06_patch_p1_p2_side_swap.py --gpio-pin "${SIDE_SWAP_PIN}" --guard-boardconfig
+
+      - name: Vorab-Check (FlashPROM 64 KB & HTTP-POST-Puffer)
+        run: |
+          echo "=== Suche nach EEPROM/FlashPROM-Größe ==="
+          grep -rnE "EEPROM_SIZE|FLASH_PROM|65536|64 \* 1024" headers/ lib/ src/ 2>/dev/null | head -n 20 || true
+          echo "=== Prüfe GPIO_PIN_${SIDE_SWAP_PIN} ==="
+          grep -n "GPIO_PIN_${SIDE_SWAP_PIN}" configs/Pico/BoardConfig.h || true
+
+      - name: CMake konfigurieren & Firmware bauen (RP2040, ohne BLE)
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGP2040_BOARDCONFIG="${BOARD_CONFIG}" \
+            -DPICO_BOARD_HEADER_DIRS="${{ github.workspace }}/.github/tmp-boards" \
+            -DPICO_BOARD=pico_4mb \
+            -DPICO_SDK_FETCH_FROM_GIT=1
+          cmake --build build --parallel
+
+      - name: UF2-Datei einsammeln & umbenennen
+        run: |
+          mkdir -p dist
+          UF2_FILE=$(find build -maxdepth 2 -name "*.uf2" | head -n 1)
+          test -n "$UF2_FILE" || { echo "Keine .uf2-Datei im Build gefunden!"; exit 1; }
+
+          BOOT_TAG="w25q"
+          if [ "${{ inputs.use_generic_03h_boot2 }}" = "true" ]; then
+            BOOT_TAG="generic03h"
+          fi
+
+          OUT_NAME="GP2040-CE_Pico_4MB_16Macros_3Banks_OLED_SwapGP${SIDE_SWAP_PIN}_${BOOT_TAG}.uf2"
+          cp "$UF2_FILE" "dist/${OUT_NAME}"
+          ls -lh "dist/${OUT_NAME}"
+
+      - name: Firmware-Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: GP2040-CE-Pico-4MB-16Macros-SwapGP${{ inputs.side_swap_gpio_pin }}
+          path: dist/*.uf2
+          if-no-files-found: error
+          retention-days: 30

@@ -58,6 +58,16 @@ on:
         required: false
         default: false
         type: boolean
+      bank_switch_mode:
+        description: "Patch 03: Trigger-Modus fuer Bank-Wechsel (SELECT, GPIO_PIN, SLIDER_EDGE, NONE)"
+        required: false
+        default: "SELECT"
+        type: string
+      bank_switch_gpio_pin:
+        description: "Patch 03: GPIO-Pin fuer Bank-Wechsel (-1 = keiner)"
+        required: false
+        default: "-1"
+        type: string
       suppress_select_output:
         required: false
         default: true
@@ -194,6 +204,8 @@ jobs:
           ENABLE_WEBCONFIG_BUFFERS: ${{ inputs.enable_webconfig_buffers }}
           MIN_WEBCONFIG_BUFFER: ${{ inputs.min_webconfig_buffer }}
           ENABLE_HARDCODED_BANKS: ${{ inputs.enable_hardcoded_banks }}
+          BANK_SWITCH_MODE: ${{ inputs.bank_switch_mode }}
+          BANK_SWITCH_GPIO_PIN: ${{ inputs.bank_switch_gpio_pin }}
           SUPPRESS_SELECT_OUTPUT: ${{ inputs.suppress_select_output }}
           ENABLE_OLED_BANK_STATUS: ${{ inputs.enable_oled_bank_status }}
           ENABLE_PATCH_05: ${{ inputs.enable_patch_05 }}
@@ -277,6 +289,8 @@ jobs:
                   "enable_webconfig_buffers": bool(patches.get("enable_webconfig_buffers", False)),
                   "min_webconfig_buffer": str(patches.get("min_webconfig_buffer", 32768)),
                   "enable_hardcoded_banks": bool(patches.get("enable_hardcoded_banks", False)),
+                  "bank_switch_mode": str(patches.get("bank_switch_mode") or os.environ.get("BANK_SWITCH_MODE") or "SELECT").strip() or "SELECT",
+                  "bank_switch_gpio_pin": str(patches["bank_switch_gpio_pin"] if "bank_switch_gpio_pin" in patches and patches["bank_switch_gpio_pin"] is not None else os.environ.get("BANK_SWITCH_GPIO_PIN", "-1")).strip() or "-1",
                   "suppress_select_output": bool(patches.get("suppress_select_output", True)),
                   "enable_oled_bank_status": bool(patches.get("enable_oled_bank_status", False)),
                   "enable_patch_05": bool(patches.get("enable_patch_05", False)),
@@ -318,6 +332,8 @@ jobs:
                   "enable_webconfig_buffers": env_bool("ENABLE_WEBCONFIG_BUFFERS", False),
                   "min_webconfig_buffer": os.environ.get("MIN_WEBCONFIG_BUFFER", "32768").strip() or "32768",
                   "enable_hardcoded_banks": env_bool("ENABLE_HARDCODED_BANKS", False),
+                  "bank_switch_mode": os.environ.get("BANK_SWITCH_MODE", "SELECT").strip() or "SELECT",
+                  "bank_switch_gpio_pin": os.environ.get("BANK_SWITCH_GPIO_PIN", "-1").strip() or "-1",
                   "suppress_select_output": env_bool("SUPPRESS_SELECT_OUTPUT", True),
                   "enable_oled_bank_status": env_bool("ENABLE_OLED_BANK_STATUS", False),
                   "enable_patch_05": env_bool("ENABLE_PATCH_05", False),
@@ -398,6 +414,7 @@ jobs:
           print(f"Aktives Profil: {cfg['profile_name']} ({cfg['profile_file'] or 'direkte Inputs'})")
           print(f"Geplante Boards ({len(boards)}): {boards_csv}")
           print(f"Artifact-Scope: {artifact_scope}")
+          print(f"Patch 03 (Hardcoded Banks): {cfg['enable_hardcoded_banks']} (Modus: {cfg['bank_switch_mode']}, GPIO: {cfg['bank_switch_gpio_pin']}, Select unterdruecken: {cfg['suppress_select_output']})")
           print(f"Patch 07 (DDI + Gamepad USB Host / Board-Pin): {cfg['enable_patch_07_ddi_gusb']}")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
@@ -684,7 +701,10 @@ jobs:
         shell: bash
         env:
           SUPPRESS_SELECT_OUTPUT: ${{ fromJSON(needs.prepare-matrix.outputs.config).suppress_select_output }}
+          BANK_SWITCH_MODE: ${{ fromJSON(needs.prepare-matrix.outputs.config).bank_switch_mode }}
+          BANK_SWITCH_GPIO_PIN: ${{ fromJSON(needs.prepare-matrix.outputs.config).bank_switch_gpio_pin }}
         run: |
+          echo "Patch 03 Config -> Modus: ${BANK_SWITCH_MODE}, GPIO: ${BANK_SWITCH_GPIO_PIN}, Select unterdruecken: ${SUPPRESS_SELECT_OUTPUT}"
           if [ -f macros/banks.json ] && [ -f scripts/generate_hardcoded_banks.py ]; then
             python3 scripts/generate_hardcoded_banks.py
           fi
@@ -1007,7 +1027,7 @@ jobs:
               "| :--- | :--- |",
               f"| **Patch 01 – 8 Web-UI-Makros** | `{cfg['enable_8_macros']}` (MAX_MACRO_INPUT_LIMIT: `{cfg['max_macro_inputs']}`) |",
               f"| **Patch 02 – WebConfig-Puffer** | `{cfg['enable_webconfig_buffers']}` (min: `{cfg['min_webconfig_buffer']} B`) |",
-              f"| **Patch 03 – Hardcoded Banks** | `{cfg['enable_hardcoded_banks']}` (Select unterdruecken: `{cfg['suppress_select_output']}`) |",
+              f"| **Patch 03 – Hardcoded Banks** | `{cfg['enable_hardcoded_banks']}` (Modus: `{cfg.get('bank_switch_mode', 'SELECT')}`, GPIO: `{cfg.get('bank_switch_gpio_pin', '-1')}`, Select unterdruecken: `{cfg['suppress_select_output']}`) |",
               f"| **Patch 04 – OLED Bank-Status** | `{cfg['enable_oled_bank_status']}` |",
               f"| **Patch 05 – EEPROM-Pruning** | `{cfg['enable_patch_05']}` (Keyboard Host gepruned: `{cfg['prune_keyboard_host']}`) |",
               f"| **Patch 06 – P1/P2 Side-Swap** | {side_swap_info} |",

@@ -3,15 +3,14 @@ name: Flatbox Ultra – Build (8 Macros + Banks + OLED + Side-Swap + DDI/USB-Hos
 on:
   workflow_dispatch:
     inputs:
-      side_swap_preset:
-        description: "Patch 06: Side-Swap Auswahl (Pin 3 Button oder Slider Pin 8)"
+      pin_layout:
+        description: "Kreuztausch: Side-Swap (Patch 06) & Bank-Wechsel (Patch 03)"
         required: false
-        default: "slider-pin-8"
+        default: "side-slider8-bank-pin3"
         type: choice
         options:
-          - slider-pin-8
-          - slider-pin-8-inv
-          - gpio-pin-3
+          - side-slider8-bank-pin3
+          - side-pin3-bank-slider8
           - off
       enable_patch_07_ddi_gusb:
         description: "Patch 07: DDI voll aktiv + Gamepad USB Host statt Keyboard Host"
@@ -67,7 +66,9 @@ jobs:
       max_macro_inputs: ${{ inputs.max_macro_inputs }}
       enable_webconfig_buffers: true
       enable_hardcoded_banks: ${{ inputs.enable_hardcoded_banks }}
-      suppress_select_output: true
+      bank_switch_mode: ${{ (inputs.pin_layout == 'side-slider8-bank-pin3' && 'GPIO_PIN') || (inputs.pin_layout == 'side-pin3-bank-slider8' && 'SLIDER_EDGE') || 'NONE' }}
+      bank_switch_gpio_pin: ${{ (inputs.pin_layout == 'side-slider8-bank-pin3' && '3') || (inputs.pin_layout == 'side-pin3-bank-slider8' && '8') || '-1' }}
+      suppress_select_output: false
       enable_oled_bank_status: ${{ inputs.enable_oled_bank_status }}
       enable_patch_05: true
       prune_wii: true
@@ -81,9 +82,9 @@ jobs:
       prune_rotary: true
       prune_buzzer: true
       enable_patch_07_ddi_gusb: ${{ inputs.enable_patch_07_ddi_gusb }}
-      enable_side_swap: ${{ inputs.side_swap_preset != 'off' }}
-      side_swap_trigger: ${{ (inputs.side_swap_preset == 'gpio-pin-3' && 'GPIO_PIN') || (inputs.side_swap_preset == 'slider-pin-8-inv' && 'SLIDER_PIN_INV') || 'SLIDER_PIN' }}
-      side_swap_gpio_pin: ${{ (inputs.side_swap_preset == 'gpio-pin-3' && '3') || '8' }}
+      enable_side_swap: ${{ inputs.pin_layout != 'off' }}
+      side_swap_trigger: ${{ (inputs.pin_layout == 'side-pin3-bank-slider8' && 'GPIO_PIN') || 'SLIDER_PIN' }}
+      side_swap_gpio_pin: ${{ (inputs.pin_layout == 'side-pin3-bank-slider8' && '3') || '8' }}
       side_swap_guard_boardconfig: true
       side_swap_oled_mode: "bottom-right"
       build_all_presets: false

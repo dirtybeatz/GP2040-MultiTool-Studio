@@ -3,25 +3,16 @@ name: Flatbox Ultra – Build (8 Macros + Banks + OLED + Side-Swap + DDI/USB-Hos
 on:
   workflow_dispatch:
     inputs:
-      side_swap_mode:
-        description: "Patch 06: Live P1/P2 Side-Swap Modus (Standard: GPIO 8 Slider)"
+      side_swap_preset:
+        description: "Patch 06: Side-Swap Auswahl (Pin 3 Button oder Slider Pin 8)"
         required: false
-        default: "SLIDER_PIN"
+        default: "slider-pin-8"
         type: choice
         options:
-          - GPIO_PIN
-          - SLIDER_PIN
-          - SLIDER_PIN_INV
-          - SELECT_DOWN
-          - SELECT_UP
-          - SELECT_L3
-          - SELECT_R3
+          - slider-pin-8
+          - slider-pin-8-inv
+          - gpio-pin-3
           - off
-      side_swap_gpio_pin:
-        description: "Patch 06: GPIO-Pin fuer Side-Swap (0-29, Standard: 8)"
-        required: false
-        default: "8"
-        type: string
       enable_patch_07_ddi_gusb:
         description: "Patch 07: DDI voll aktiv + Gamepad USB Host statt Keyboard Host"
         required: false
@@ -90,9 +81,9 @@ jobs:
       prune_rotary: true
       prune_buzzer: true
       enable_patch_07_ddi_gusb: ${{ inputs.enable_patch_07_ddi_gusb }}
-      enable_side_swap: ${{ inputs.side_swap_mode != 'off' }}
-      side_swap_trigger: ${{ inputs.side_swap_mode == 'off' && 'SLIDER_PIN' || inputs.side_swap_mode }}
-      side_swap_gpio_pin: ${{ inputs.side_swap_gpio_pin }}
+      enable_side_swap: ${{ inputs.side_swap_preset != 'off' }}
+      side_swap_trigger: ${{ (inputs.side_swap_preset == 'gpio-pin-3' && 'GPIO_PIN') || (inputs.side_swap_preset == 'slider-pin-8-inv' && 'SLIDER_PIN_INV') || 'SLIDER_PIN' }}
+      side_swap_gpio_pin: ${{ (inputs.side_swap_preset == 'gpio-pin-3' && '3') || '8' }}
       side_swap_guard_boardconfig: true
       side_swap_oled_mode: "bottom-right"
       build_all_presets: false

@@ -163,8 +163,6 @@
       background: var(--accent-teal-soft);
       color: var(--accent-teal-hover);
       border: 1px solid var(--accent-teal-border);
-      cursor: pointer;
-      transition: all var(--transition);
     }
 
     .offline-dot {
@@ -609,6 +607,7 @@
     .slot-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
     .slot-dot.on { background: var(--accent-teal-hover); }
 
+    /* Live Timeline Simulator Banner */
     .sim-banner {
       background: var(--bg-input);
       border: 1px solid var(--accent-teal-border);
@@ -978,6 +977,10 @@
     /* ==========================================================================
        USB LIVE CONNECTION PANEL & SLOT SYNC CONTROLS
        ========================================================================== */
+    .offline-badge {
+      cursor: pointer;
+      transition: all var(--transition);
+    }
     .offline-badge:hover { filter: brightness(1.15); }
     .offline-badge.live-ok {
       background: rgba(16, 185, 129, 0.18);
@@ -1301,8 +1304,6 @@
     html.in-iframe .topbar-inner { min-height: 46px; padding: 6px 12px; }
     html.in-iframe .page-wrap { padding-top: 14px; }
   </style>
-  <script src="./macro-validator.js"></script>
-  <script src="./gp2040-macro-api.js"></script>
 </head>
 <body>
   <!-- ========================================================================
@@ -1348,9 +1349,10 @@
   </header>
 
   <!-- ========================================================================
-       TAB 1: COMBO-BIBLIOTHEK (LOCAL ZIP + JSON IMPORT + REPO AUTO-LOAD)
+       TAB 1: COMBO-BIBLIOTHEK (LOCAL ZIP + JSON IMPORT)
        ======================================================================== -->
   <main id="view-library" class="page-wrap hidden">
+    <!-- Drag-and-Drop & Multi-File Picker -->
     <div id="lib-dropzone" class="dropzone" onclick="document.getElementById('lib-file-input').click()">
       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent-teal-hover)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
@@ -1362,9 +1364,10 @@
       <button type="button" class="btn btn-teal" onclick="event.stopPropagation(); document.getElementById('lib-file-input').click()">
         Dateien auswählen (.zip / .json)
       </button>
-      <input type="file" id="lib-file-input" class="hidden" multiple accept=".zip,.json,application/zip,application/json" onchange="handleLibraryFiles(this.files); this.value='';">
+      <input type="file" id="lib-file-input" class="hidden" multiple="" accept=".zip,.json,application/zip,application/json" onchange="handleLibraryFiles(this.files); this.value='';">
     </div>
 
+    <!-- Filter & Library Actions Bar -->
     <div class="card filter-bar">
       <div class="filter-left">
         <input type="text" id="lib-search" class="form-input" style="min-width:210px;flex:1;max-width:300px;" placeholder="Suche nach Name, Charakter, Label..." oninput="renderLibrary()">
@@ -1380,23 +1383,32 @@
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-blue btn-sm" onclick="loadDefaultLibraryJson(true)" title="Lädt ./gp2040-ce-combo-bibliothek.json direkt aus dem Repo neu">↻ Aus Repo neu laden</button>
         <button type="button" class="btn btn-sm" onclick="backupLibraryAsJson()">Bibliothek als JSON sichern</button>
         <button type="button" class="btn btn-danger btn-sm" onclick="askClearLibrary()">Alle aus Bibliothek löschen</button>
       </div>
     </div>
 
     <div id="lib-stats" class="library-stats">
-      <span>Angezeigt: <strong>0</strong> von <strong>0</strong> Combo-Paketen</span>
-      <span>60-FPS-Standard: <code>16.666 ms / Frame</code></span>
-    </div>
-    <div id="lib-grid" class="library-grid"></div>
+        <span>Angezeigt: <strong>0</strong> von <strong>0</strong> Combo-Paketen</span>
+        <span>60-FPS-Standard: <code>16.666 ms / Frame</code></span>
+      </div>
+    <div id="lib-grid" class="library-grid">
+          <div class="empty-state">
+            <div style="font-size:1.05rem;font-weight:800;color:var(--text-primary);margin-bottom:6px;">
+              Deine Offline-Combo-Bibliothek ist noch leer
+            </div>
+            <div style="font-size:0.86rem;">
+              Ziehe deine MK11- oder DBFZ-.zip-Archive bzw. .json-Dateien oben in das Feld oder speichere ein Loadout aus dem Editor.
+            </div>
+          </div>
+        </div>
   </main>
 
   <!-- ========================================================================
        TAB 2: OFFLINE MACRO EDITOR
        ======================================================================== -->
   <section id="view-editor" class="page-wrap">
+    <!-- USB LIVE CONNECTION PANEL -->
     <div id="usb-live-panel" class="card usb-panel">
       <div class="usb-panel-header" onclick="toggleUsbPanelCollapse()">
         <div class="usb-header-left">
@@ -1412,18 +1424,24 @@
       </div>
 
       <div class="usb-panel-body">
+        <!-- HTTPS / Mixed-Content Warning (shown automatically on https://) -->
         <div id="usb-https-warn" class="usb-banner warn hidden">
           <span>
-            <strong>Hinweis (HTTPS / GitHub Pages):</strong> Browser blockieren direkte Anfragen von <code>https://</code> an <code>http://192.168.7.1</code> (Mixed Content / CORS). Für USB Live öffne diese Datei lokal (<code>file://</code>) oder direkt im GP2040-CE Web Configurator.
+            <strong>Hinweis (HTTPS / GitHub Pages):</strong> Browser blockieren direkte Anfragen von <code>https://</code> an <code>http://192.168.7.1</code> (Mixed Content / CORS). Starte für USB Live lokal <code>gp2040-bridge.cmd</code> und nutze <code>http://127.0.0.1:8787</code> (oder öffne die Datei lokal).
           </span>
-          <button type="button" class="btn btn-amber btn-sm" onclick="saveOfflineHtmlWithLibrary()">Offline-HTML jetzt herunterladen</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-teal btn-sm" onclick="switchToLocalBridge()">Auf Bridge (127.0.0.1:8787)</button>
+            <button type="button" class="btn btn-amber btn-sm" onclick="saveOfflineHtmlWithLibrary()">Offline-HTML herunterladen</button>
+          </div>
         </div>
 
+        <!-- Status / Error Message Banner -->
         <div id="usb-msg-banner" class="usb-banner hidden">
           <span id="usb-msg-text"></span>
           <button type="button" class="btn btn-sm" onclick="hideUsbBanner()">×</button>
         </div>
 
+        <!-- Connection Settings Row -->
         <div class="usb-row">
           <div class="usb-row-group" style="flex:1;min-width:260px;">
             <div class="field-group" style="flex:1;min-width:210px;max-width:340px;">
@@ -1451,6 +1469,7 @@
           </div>
         </div>
 
+        <!-- Read / Write / Backup Actions -->
         <div class="usb-actions-strip">
           <button type="button" id="usb-btn-pull-all" class="btn btn-teal btn-sm usb-action-btn" onclick="usbPullAllSlots()">↓ Alle Slots auslesen</button>
 
@@ -1478,6 +1497,7 @@
           <button type="button" id="usb-btn-save-lib" class="btn btn-purple btn-sm usb-action-btn" onclick="usbSaveLiveToLibrary()" title="Speichert den aktuellen Live-Stand in der Combo-Bibliothek">Live in Bibliothek</button>
         </div>
 
+        <!-- Payload Size Guard & Meta -->
         <div class="usb-payload-row">
           <div class="usb-payload-meter">
             <span>Payload:</span>
@@ -1498,7 +1518,7 @@
         <div class="toolbar-fields">
           <div class="field-group">
             <label class="field-label" for="global-macro-pin">Macro Button Pin (GPIO)</label>
-            <select id="global-macro-pin" class="form-select" onchange="updateGlobalPin(this.value)"></select>
+            <select id="global-macro-pin" class="form-select" onchange="updateGlobalPin(this.value)"><option value="-1" selected="">-1 (Nicht zugewiesen)</option><option value="0">GPIO 0</option><option value="1">GPIO 1</option><option value="2">GPIO 2</option><option value="3">GPIO 3</option><option value="4">GPIO 4</option><option value="5">GPIO 5</option><option value="6">GPIO 6</option><option value="7">GPIO 7</option><option value="8">GPIO 8</option><option value="9">GPIO 9</option><option value="10">GPIO 10</option><option value="11">GPIO 11</option><option value="12">GPIO 12</option><option value="13">GPIO 13</option><option value="14">GPIO 14</option><option value="15">GPIO 15</option><option value="16">GPIO 16</option><option value="17">GPIO 17</option><option value="18">GPIO 18</option><option value="19">GPIO 19</option><option value="20">GPIO 20</option><option value="21">GPIO 21</option><option value="22">GPIO 22</option><option value="23">GPIO 23</option><option value="24">GPIO 24</option><option value="25">GPIO 25</option><option value="26">GPIO 26</option><option value="27">GPIO 27</option><option value="28">GPIO 28</option><option value="29">GPIO 29</option></select>
           </div>
           <div class="field-group">
             <label class="field-label" for="editor-loadout-name">Aktuelles Loadout</label>
@@ -1523,9 +1543,59 @@
         </div>
       </div>
 
-      <div id="slot-nav" class="slot-nav"></div>
+      <!-- Quick Slot Navigator -->
+      <div id="slot-nav" class="slot-nav">
+        <button type="button" class="slot-pill " onclick="jumpToSlot(0)">
+          <span class="slot-dot on"></span>
+          <span>M1: scorpion</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(15)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(1)">
+          <span class="slot-dot on"></span>
+          <span>M2: scorpion</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(17)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(2)">
+          <span class="slot-dot on"></span>
+          <span>M3: scorpion</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(21)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(3)">
+          <span class="slot-dot "></span>
+          <span>M4</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(18)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(4)">
+          <span class="slot-dot "></span>
+          <span>M5</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(13)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(5)">
+          <span class="slot-dot on"></span>
+          <span>M6: subzero</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(9)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(6)">
+          <span class="slot-dot on"></span>
+          <span>M7: subzero</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(13)</span>
+        </button>
+      
+        <button type="button" class="slot-pill " onclick="jumpToSlot(7)">
+          <span class="slot-dot on"></span>
+          <span>M8: subzero</span>
+          <span style="opacity:0.65;font-family:var(--font-mono);font-size:0.7rem;">(12)</span>
+        </button>
+      </div>
     </div>
 
+    <!-- Live Timeline Simulation Display (visible while playing) -->
     <div id="sim-banner" class="sim-banner hidden">
       <div class="sim-metrics">
         <span style="color:var(--accent-teal-hover);font-weight:800;">● TIMELINE-VORSCHAU</span>
@@ -1537,7 +1607,151 @@
       <button type="button" class="btn btn-danger btn-sm" onclick="stopSimulation()">Stopp</button>
     </div>
 
-    <div id="macro-slots-list" class="macro-slots-list"></div>
+    <div id="macro-slots-list" class="macro-slots-list">
+        <article id="macro-card-0" class="macro-card enabled-card">
+          <div class="macro-card-header" onclick="toggleSlot(0)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 1</span>
+              <span class="badge badge-mk11">AKTIV</span>
+              <strong>scorpion</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>15/30 Zeilen</span>
+              <span>·</span>
+              <span>251.0f (4183.2 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-1" class="macro-card enabled-card">
+          <div class="macro-card-header" onclick="toggleSlot(1)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 2</span>
+              <span class="badge badge-mk11">AKTIV</span>
+              <strong>scorpion</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>17/30 Zeilen</span>
+              <span>·</span>
+              <span>219.0f (3649.9 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-2" class="macro-card enabled-card">
+          <div class="macro-card-header" onclick="toggleSlot(2)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 3</span>
+              <span class="badge badge-mk11">AKTIV</span>
+              <strong>scorpion</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>21/30 Zeilen</span>
+              <span>·</span>
+              <span>378.0f (6299.7 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-3" class="macro-card ">
+          <div class="macro-card-header" onclick="toggleSlot(3)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 4</span>
+              <span class="badge badge-other">AUS</span>
+              <strong><span style="color:var(--text-muted);font-weight:400;">Unbenannt</span></strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>18/30 Zeilen</span>
+              <span>·</span>
+              <span>247.0f (4116.5 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-4" class="macro-card ">
+          <div class="macro-card-header" onclick="toggleSlot(4)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 5</span>
+              <span class="badge badge-other">AUS</span>
+              <strong><span style="color:var(--text-muted);font-weight:400;">Unbenannt</span></strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>13/30 Zeilen</span>
+              <span>·</span>
+              <span>172.9f (2881.0 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-5" class="macro-card enabled-card">
+          <div class="macro-card-header" onclick="toggleSlot(5)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 6</span>
+              <span class="badge badge-mk11">AKTIV</span>
+              <strong>subzero</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>9/30 Zeilen</span>
+              <span>·</span>
+              <span>72.1f (1201.3 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-6" class="macro-card enabled-card">
+          <div class="macro-card-header" onclick="toggleSlot(6)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 7</span>
+              <span class="badge badge-mk11">AKTIV</span>
+              <strong>subzero</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>13/30 Zeilen</span>
+              <span>·</span>
+              <span>172.9f (2881.0 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      
+        <article id="macro-card-7" class="macro-card enabled-card">
+          <div class="macro-card-header" onclick="toggleSlot(7)">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-slots">Macro 8</span>
+              <span class="badge badge-mk11">AKTIV</span>
+              <strong>subzero</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);">
+              <span>12/30 Zeilen</span>
+              <span>·</span>
+              <span>173.3f (2888.0 ms)</span>
+              <span>▼</span>
+            </div>
+          </div>
+
+          
+        </article>
+      </div>
   </section>
 
   <!-- ========================================================================
@@ -1545,18 +1759,223 @@
        ======================================================================== -->
   <section id="view-docs" class="page-wrap hidden">
     <div class="docs-grid">
-      <article id="docs-article" class="card docs-article"></article>
+      <article id="docs-article" class="card docs-article">
+        <h1>GP2040-CE Macro Settings — Offline-Dokumentation</h1>
+        <p style="color:var(--text-secondary);">Makros sind Abfolgen oder Kombinationen von Gamepad-Eingaben, die über einen einzelnen Pin oder eine Tastenkombination ausgelöst werden.</p>
+
+        <h2 id="doc-options">Macro Options (Makro-Optionen)</h2>
+        <div class="opt-card"><strong>Macro Button Pin (<code>macroPin</code>):</strong> Der GPIO-Pin, der in Kombination mit anderen Eingaben Makros auslöst, wenn <em>Uses Button</em> aktiviert ist.</div>
+        <div class="opt-card"><strong>Label (<code>macroLabel</code>):</strong> Optionaler Name des Makros zur besseren Übersicht.</div>
+        <div class="opt-card"><strong>Activate (<code>enabled</code>):</strong> <em>Off</em> = deaktiviert. <em>On</em> = Makro ist aktiv und auslösbar.</div>
+        <div class="opt-card">
+          <strong>Interruptible (<code>interruptible</code>):</strong> <em>Off</em> = Makro läuft vollständig bis zum Ende durch. <em>On</em> = jede andere Eingabe oder ein anderes Makro stoppt die Ausführung sofort.
+          <div class="callout callout-tip"><div class="callout-title">Tipp</div>Wird ein Makro unterbrochen und erneut ausgelöst, startet es wieder ganz von vorne.</div>
+        </div>
+        <div class="opt-card">
+          <strong>Exclusive (<code>exclusive</code>):</strong> <em>Off</em> = Benutzereingaben werden mit dem Makro gemischt. <em>On</em> = nur Makro-Eingaben werden gesendet, zusätzliche Benutzereingaben werden blockiert.
+          <div class="callout callout-note"><div class="callout-title">Hinweis</div>Nur verfügbar, wenn <strong>Interruptible</strong> deaktiviert ist.</div>
+        </div>
+        <div class="opt-card"><strong>Show Frames (<code>showFrames</code>):</strong> <em>Off</em> = Dauer in Millisekunden (<code>ms</code>). <em>On</em> = Dauer in Frames bei 60 FPS (<code>16.666 ms</code> pro Frame).</div>
+        <div class="opt-card"><strong>Uses Button (<code>useMacroTriggerButton</code>):</strong> <em>Off</em> = Auslösung über dedizierten GPIO-Pin. <em>On</em> = Auslösung über <strong>Macro Button Pin + Gamepad-Input</strong>.</div>
+        <div class="opt-card"><strong>Trigger Mode (<code>macroType</code>):</strong> <em>Press</em> (einmalig), <em>Hold Repeat</em> (wiederholt solange gedrückt), <em>Toggle</em> (einmal drücken startet Wiederholung, erneut drücken stoppt).</div>
+
+        <h2 id="doc-editor">Macro Input Line Editor</h2>
+        <p>Jedes Makro unterstützt bis zu <strong>30 Eingabezeilen</strong> mit jeweils bis zu <strong>18 gleichzeitigen Gamepad-Inputs</strong>. Maximale Dauer pro Feld: <code>4.294.967 ms</code> bzw. <code>268.435 Frames</code>.</p>
+        <div class="callout callout-tip"><div class="callout-title">Tipp — Zeilen löschen</div>Um eine Eingabezeile zu löschen, klicke doppelt auf die Schaltfläche <code>×</code>.</div>
+
+        <h2 id="doc-advanced">Advanced Macro Input Line Editor</h2>
+        <p>Ermöglicht das Kopieren und Einfügen von Makros als Text bzw. JSON zum einfachen Teilen und Importieren.</p>
+        <div class="callout callout-warn"><div class="callout-title">Warnung</div>Zum Erstellen neuer Makros von Grund auf wird weiterhin der grafische <strong>Editor</strong>-Tab empfohlen.</div>
+
+        <h2 id="doc-usb">USB Live-Funktion (Direkte Controller-Anbindung)</h2>
+        <div class="opt-card"><strong>Auto-Erkennung:</strong> Öffnest du den Editor direkt über den GP2040-CE Web Configurator (<code>http://192.168.7.1</code> oder im lokalen WLAN), nutzt er automatisch relative <code>/api/...</code>-Pfade. Lokal (<code>file://</code>) wird standardmäßig <code>http://192.168.7.1</code> verwendet.</div>
+        <div class="opt-card"><strong>Auslesen (<code>GET /api/getMacroAddonOptions</code>):</strong> Du kannst entweder <em>alle Slots</em> (dynamisch für 6, 8, 10, 12, 16 oder 24 Slots) oder gezielt einen <em>einzelnen Slot</em> laden, ohne deine übrigen lokalen Slots zu überschreiben.</div>
+        <div class="opt-card"><strong>Sicheres Senden (Read-Modify-Write):</strong> Beim Senden einzelner oder ausgewählter Slots wird unmittelbar vorher der aktuelle Board-Stand geholt, nur die gewählten Slots werden ersetzt und alle anderen Slots, <code>macroPin</code>, <code>macroBoardLedEnabled</code> sowie weitere Firmware-Felder bleiben unverändert erhalten.</div>
+        <div class="callout callout-warn"><div class="callout-title">Hinweis zu HTTPS (GitHub Pages)</div>Browser blockieren aus Sicherheitsgründen direkte Anfragen von <code>https://</code> an <code>http://192.168.7.1</code> (Mixed Content). Lade den Editor oben rechts als Offline-HTML herunter und öffne ihn lokal, oder hoste ihn direkt auf dem Controller.</div>
+
+        <h2 id="doc-ref">Bitmask-Referenz &amp; 60-FPS-Rechner</h2>
+        <details class="ref-details" open="">
+          <summary>Bitmask-Referenztabelle (alle 18 GP2040-CE Gamepad-Inputs)</summary>
+          <div class="ref-inner">
+            <div class="table-wrap">
+              <table class="ref-table">
+                <thead><tr><th>Name</th><th>PS4</th><th>Bit</th><th>Hex</th><th>Dezimal (buttonMask)</th></tr></thead>
+                <tbody>
+        <tr>
+          <td><strong>Up</strong></td>
+          <td>↑</td>
+          <td class="mono">1 &lt;&lt; 16</td>
+          <td class="mono">0x10000</td>
+          <td class="mono">65536</td>
+        </tr>
+      
+        <tr>
+          <td><strong>Down</strong></td>
+          <td>↓</td>
+          <td class="mono">1 &lt;&lt; 17</td>
+          <td class="mono">0x20000</td>
+          <td class="mono">131072</td>
+        </tr>
+      
+        <tr>
+          <td><strong>Left</strong></td>
+          <td>←</td>
+          <td class="mono">1 &lt;&lt; 18</td>
+          <td class="mono">0x40000</td>
+          <td class="mono">262144</td>
+        </tr>
+      
+        <tr>
+          <td><strong>Right</strong></td>
+          <td>→</td>
+          <td class="mono">1 &lt;&lt; 19</td>
+          <td class="mono">0x80000</td>
+          <td class="mono">524288</td>
+        </tr>
+      
+        <tr>
+          <td><strong>B1</strong></td>
+          <td>✕ (3)</td>
+          <td class="mono">1 &lt;&lt; 0</td>
+          <td class="mono">0x00001</td>
+          <td class="mono">1</td>
+        </tr>
+      
+        <tr>
+          <td><strong>B2</strong></td>
+          <td>◯ (4)</td>
+          <td class="mono">1 &lt;&lt; 1</td>
+          <td class="mono">0x00002</td>
+          <td class="mono">2</td>
+        </tr>
+      
+        <tr>
+          <td><strong>B3</strong></td>
+          <td>□ (1)</td>
+          <td class="mono">1 &lt;&lt; 2</td>
+          <td class="mono">0x00004</td>
+          <td class="mono">4</td>
+        </tr>
+      
+        <tr>
+          <td><strong>B4</strong></td>
+          <td>△ (2)</td>
+          <td class="mono">1 &lt;&lt; 3</td>
+          <td class="mono">0x00008</td>
+          <td class="mono">8</td>
+        </tr>
+      
+        <tr>
+          <td><strong>L1</strong></td>
+          <td>L1</td>
+          <td class="mono">1 &lt;&lt; 4</td>
+          <td class="mono">0x00010</td>
+          <td class="mono">16</td>
+        </tr>
+      
+        <tr>
+          <td><strong>R1</strong></td>
+          <td>R1</td>
+          <td class="mono">1 &lt;&lt; 5</td>
+          <td class="mono">0x00020</td>
+          <td class="mono">32</td>
+        </tr>
+      
+        <tr>
+          <td><strong>L2</strong></td>
+          <td>L2</td>
+          <td class="mono">1 &lt;&lt; 6</td>
+          <td class="mono">0x00040</td>
+          <td class="mono">64</td>
+        </tr>
+      
+        <tr>
+          <td><strong>R2</strong></td>
+          <td>R2</td>
+          <td class="mono">1 &lt;&lt; 7</td>
+          <td class="mono">0x00080</td>
+          <td class="mono">128</td>
+        </tr>
+      
+        <tr>
+          <td><strong>S1</strong></td>
+          <td>Share</td>
+          <td class="mono">1 &lt;&lt; 8</td>
+          <td class="mono">0x00100</td>
+          <td class="mono">256</td>
+        </tr>
+      
+        <tr>
+          <td><strong>S2</strong></td>
+          <td>Options</td>
+          <td class="mono">1 &lt;&lt; 9</td>
+          <td class="mono">0x00200</td>
+          <td class="mono">512</td>
+        </tr>
+      
+        <tr>
+          <td><strong>L3</strong></td>
+          <td>L3</td>
+          <td class="mono">1 &lt;&lt; 10</td>
+          <td class="mono">0x00400</td>
+          <td class="mono">1024</td>
+        </tr>
+      
+        <tr>
+          <td><strong>R3</strong></td>
+          <td>R3</td>
+          <td class="mono">1 &lt;&lt; 11</td>
+          <td class="mono">0x00800</td>
+          <td class="mono">2048</td>
+        </tr>
+      
+        <tr>
+          <td><strong>A1</strong></td>
+          <td>PS</td>
+          <td class="mono">1 &lt;&lt; 12</td>
+          <td class="mono">0x01000</td>
+          <td class="mono">4096</td>
+        </tr>
+      
+        <tr>
+          <td><strong>A2</strong></td>
+          <td>Touchpad</td>
+          <td class="mono">1 &lt;&lt; 13</td>
+          <td class="mono">0x02000</td>
+          <td class="mono">8192</td>
+        </tr>
+      </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <div class="opt-card" style="margin-top:16px;">
+          <strong>60-FPS-Rechner (1 Frame = 16.666 ms = 16.666 µs)</strong>
+          <div class="conv-grid">
+            <div class="field-group"><label class="field-label">Frames (60 FPS)</label><input type="number" id="c-f" class="form-input" value="1" oninput="convF(this.value)"></div>
+            <div class="field-group"><label class="field-label">Millisekunden (ms)</label><input type="number" id="c-ms" class="form-input" value="16.666" step="0.001" oninput="convMs(this.value)"></div>
+            <div class="field-group"><label class="field-label">Mikrosekunden (µs im JSON)</label><input type="number" id="c-us" class="form-input" value="16666" oninput="convUs(this.value)"></div>
+          </div>
+        </div>
+      </article>
       <aside class="card docs-toc">
         <input type="text" id="doc-search-input" class="form-input" style="width:100%;" placeholder="Doku durchsuchen..." oninput="runDocSearch(this.value)">
         <div id="doc-search-status" style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px;min-height:16px;"></div>
         <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);margin-top:10px;">Auf dieser Seite</div>
-        <ul id="toc-list" class="toc-list"></ul>
+        <ul id="toc-list" class="toc-list">
+        <li><a href="#doc-options">Macro Options</a></li>
+        <li><a href="#doc-editor">Macro Input Line Editor</a></li>
+        <li><a href="#doc-advanced">Advanced Editor</a></li>
+        <li><a href="#doc-usb">USB Live Sync</a></li>
+        <li><a href="#doc-ref">Bitmask &amp; 60 FPS</a></li>
+      </ul>
       </aside>
     </div>
   </section>
 
   <!-- ========================================================================
-       MODALS (IMPORT JSON / SAVE TO LIBRARY / CONFIRMATION / USB DIFF / SLOT)
+       MODALS (IMPORT JSON / SAVE TO LIBRARY / CONFIRMATION)
        ======================================================================== -->
   <div id="import-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box" style="max-width:640px;">
@@ -1713,7 +2132,7 @@
   <script id="embedded-state" type="application/json">{"lang":"de","buttonLayout":"gp2040","editor":{"loadoutName":"Neues_Loadout_8Slot","macroPin":-1,"macroList":[{"enabled":true,"exclusive":true,"interruptible":false,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":32,"macroLabel":"scorpion","macroInputs":[{"buttonMask":2,"duration":49998,"waitDuration":66664},{"buttonMask":131072,"duration":33332,"waitDuration":33332},{"buttonMask":262145,"duration":49998,"waitDuration":599976},{"buttonMask":32,"duration":49998,"waitDuration":33332},{"buttonMask":32,"duration":49998,"waitDuration":633308},{"buttonMask":2,"duration":49998,"waitDuration":66664},{"buttonMask":262144,"duration":33332,"waitDuration":33332},{"buttonMask":524292,"duration":49998,"waitDuration":533312},{"buttonMask":32,"duration":49998,"waitDuration":33332},{"buttonMask":32,"duration":49998,"waitDuration":733304},{"buttonMask":589824,"duration":49998,"waitDuration":249990},{"buttonMask":8,"duration":49998,"waitDuration":316654},{"buttonMask":8,"duration":49998,"waitDuration":66664},{"buttonMask":4,"duration":49998,"waitDuration":66664},{"buttonMask":8,"duration":49998,"waitDuration":0}]},{"enabled":true,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"scorpion","macroInputs":[{"buttonMask":4,"duration":33332,"waitDuration":49998},{"buttonMask":4,"duration":33332,"waitDuration":33332},{"buttonMask":131072,"duration":33332,"waitDuration":16666},{"buttonMask":262144,"duration":33332,"waitDuration":0},{"buttonMask":33,"duration":66664,"waitDuration":699972},{"buttonMask":262145,"duration":49998,"waitDuration":0},{"buttonMask":8,"duration":16666,"waitDuration":466648},{"buttonMask":524288,"duration":33332,"waitDuration":0},{"buttonMask":262144,"duration":33332,"waitDuration":0},{"buttonMask":4,"duration":33332,"waitDuration":0},{"buttonMask":524292,"duration":49998,"waitDuration":533312},{"buttonMask":32,"duration":49998,"waitDuration":33332},{"buttonMask":32,"duration":49998,"waitDuration":916630},{"buttonMask":524289,"duration":49998,"waitDuration":66664},{"buttonMask":8,"duration":49998,"waitDuration":83330},{"buttonMask":192,"duration":49998,"waitDuration":33332},{"buttonMask":192,"duration":49998,"waitDuration":0}]},{"enabled":true,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"scorpion","macroInputs":[{"buttonMask":131072,"duration":33332,"waitDuration":33332},{"buttonMask":262146,"duration":49998,"waitDuration":916630},{"buttonMask":589824,"duration":49998,"waitDuration":249990},{"buttonMask":8,"duration":49998,"waitDuration":316654},{"buttonMask":8,"duration":49998,"waitDuration":66664},{"buttonMask":4,"duration":49998,"waitDuration":66664},{"buttonMask":8,"duration":49998,"waitDuration":666640},{"buttonMask":2,"duration":49998,"waitDuration":66664},{"buttonMask":262144,"duration":33332,"waitDuration":33332},{"buttonMask":524292,"duration":49998,"waitDuration":433316},{"buttonMask":32,"duration":49998,"waitDuration":33332},{"buttonMask":32,"duration":49998,"waitDuration":833300},{"buttonMask":2,"duration":49998,"waitDuration":66664},{"buttonMask":262144,"duration":33332,"waitDuration":33332},{"buttonMask":524292,"duration":49998,"waitDuration":433316},{"buttonMask":32,"duration":49998,"waitDuration":33332},{"buttonMask":32,"duration":49998,"waitDuration":833300},{"buttonMask":524289,"duration":49998,"waitDuration":66664},{"buttonMask":8,"duration":49998,"waitDuration":83330},{"buttonMask":192,"duration":49998,"waitDuration":33332},{"buttonMask":192,"duration":49998,"waitDuration":0}]},{"enabled":false,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"","macroInputs":[{"buttonMask":524296,"duration":33332,"waitDuration":83330},{"buttonMask":131072,"duration":33332,"waitDuration":33332},{"buttonMask":262145,"duration":49998,"waitDuration":316654},{"buttonMask":32,"duration":33332,"waitDuration":33332},{"buttonMask":32,"duration":33332,"waitDuration":599976},{"buttonMask":262148,"duration":33332,"waitDuration":83330},{"buttonMask":2,"duration":33332,"waitDuration":83330},{"buttonMask":131072,"duration":33332,"waitDuration":33332},{"buttonMask":524292,"duration":49998,"waitDuration":883298},{"buttonMask":589824,"duration":49998,"waitDuration":283322},{"buttonMask":8,"duration":33332,"waitDuration":316654},{"buttonMask":262148,"duration":33332,"waitDuration":83330},{"buttonMask":2,"duration":33332,"waitDuration":83330},{"buttonMask":1,"duration":33332,"waitDuration":83330},{"buttonMask":262144,"duration":33332,"waitDuration":33332},{"buttonMask":524289,"duration":49998,"waitDuration":383318},{"buttonMask":32,"duration":33332,"waitDuration":33332},{"buttonMask":32,"duration":33332,"waitDuration":0}]},{"enabled":false,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"","macroInputs":[{"buttonMask":4,"duration":40000,"waitDuration":70000},{"buttonMask":8,"duration":40000,"waitDuration":85000},{"buttonMask":131072,"duration":40000,"waitDuration":33000},{"buttonMask":524292,"duration":45000,"waitDuration":880000},{"buttonMask":589824,"duration":45000,"waitDuration":280000},{"buttonMask":8,"duration":40000,"waitDuration":310000},{"buttonMask":262148,"duration":40000,"waitDuration":75000},{"buttonMask":2,"duration":40000,"waitDuration":75000},{"buttonMask":1,"duration":40000,"waitDuration":85000},{"buttonMask":262144,"duration":40000,"waitDuration":33000},{"buttonMask":524289,"duration":45000,"waitDuration":380000},{"buttonMask":32,"duration":40000,"waitDuration":40000},{"buttonMask":32,"duration":40000,"waitDuration":0}]},{"enabled":true,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"subzero","macroInputs":[{"buttonMask":524296,"duration":40000,"waitDuration":90000},{"buttonMask":262144,"duration":40000,"waitDuration":33000},{"buttonMask":524289,"duration":45000,"waitDuration":250000},{"buttonMask":32,"duration":40000,"waitDuration":40000},{"buttonMask":32,"duration":40000,"waitDuration":0},{"buttonMask":8,"duration":49998,"waitDuration":249990},{"buttonMask":4,"duration":49998,"waitDuration":66664},{"buttonMask":8,"duration":49998,"waitDuration":66664},{"buttonMask":2,"duration":49998,"waitDuration":0}]},{"enabled":true,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"subzero","macroInputs":[{"buttonMask":4,"duration":40000,"waitDuration":70000},{"buttonMask":8,"duration":40000,"waitDuration":85000},{"buttonMask":131072,"duration":40000,"waitDuration":33000},{"buttonMask":524292,"duration":45000,"waitDuration":880000},{"buttonMask":589824,"duration":45000,"waitDuration":280000},{"buttonMask":8,"duration":40000,"waitDuration":310000},{"buttonMask":262148,"duration":40000,"waitDuration":75000},{"buttonMask":2,"duration":40000,"waitDuration":75000},{"buttonMask":1,"duration":40000,"waitDuration":85000},{"buttonMask":262144,"duration":40000,"waitDuration":33000},{"buttonMask":524289,"duration":45000,"waitDuration":380000},{"buttonMask":32,"duration":40000,"waitDuration":40000},{"buttonMask":32,"duration":40000,"waitDuration":0}]},{"enabled":true,"exclusive":true,"interruptible":true,"showFrames":true,"macroType":1,"useMacroTriggerButton":true,"macroTriggerPin":-1,"macroTriggerButton":0,"macroLabel":"subzero","macroInputs":[{"buttonMask":262145,"duration":40000,"waitDuration":75000},{"buttonMask":8,"duration":40000,"waitDuration":85000},{"buttonMask":131072,"duration":40000,"waitDuration":33000},{"buttonMask":524292,"duration":45000,"waitDuration":880000},{"buttonMask":589824,"duration":45000,"waitDuration":270000},{"buttonMask":1,"duration":40000,"waitDuration":340000},{"buttonMask":8,"duration":40000,"waitDuration":240000},{"buttonMask":8,"duration":40000,"waitDuration":240000},{"buttonMask":8,"duration":40000,"waitDuration":75000},{"buttonMask":4,"duration":40000,"waitDuration":100000},{"buttonMask":192,"duration":50000,"waitDuration":40000},{"buttonMask":192,"duration":50000,"waitDuration":0}]}]},"library":[]}</script>
 
   <!-- ========================================================================
-       INLINE VANILLA JAVASCRIPT (ZIP UNPACKER, LIBRARY, EDITOR, DOCS, USB LIVE)
+       INLINE VANILLA JAVASCRIPT (ZIP UNPACKER, LIBRARY, EDITOR, DOCS)
        ======================================================================== -->
   <script>
     'use strict';
@@ -1727,7 +2146,6 @@
     const MAX_DURATION_FRAMES = 268435;
     const MAX_LINES = 30;
     const STORAGE_KEY = 'gp2040_ce_offline_suite_v2';
-    const DEFAULT_LIBRARY_URL = './gp2040-ce-combo-bibliothek.json';
 
     const GAMEPAD_INPUTS = [
       { id: 'Up',    group: 'dir', bit: 16, mask: 65536,  hex: '0x10000', labels: { gp2040: 'Up',    ps4: '↑',        xinput: '↑',     arcade: '↑' } },
@@ -1830,44 +2248,45 @@
     }
 
     /* ========================================================================
-       PERSISTENCE (localStorage + Embedded JSON + Repo Auto-Load)
+       PERSISTENCE (localStorage + Embedded JSON for Offline HTML Export)
        ======================================================================== */
     function loadState() {
-      let local = null;
-      let embedded = null;
-
+      let loaded = null;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) local = JSON.parse(raw);
+        if (raw) loaded = JSON.parse(raw);
       } catch (e) {}
 
-      try {
-        const emb = document.getElementById('embedded-state');
-        if (emb && emb.textContent.trim().length > 2) {
-          const parsed = JSON.parse(emb.textContent);
-          if (parsed && (parsed.library || parsed.editor)) embedded = parsed;
-        }
-      } catch (e) {}
-
-      const loaded = local || embedded;
+      if (!loaded) {
+        try {
+          const emb = document.getElementById('embedded-state');
+          if (emb && emb.textContent.trim().length > 2) {
+            const parsed = JSON.parse(emb.textContent);
+            if (parsed && (parsed.library || parsed.editor)) loaded = parsed;
+          }
+        } catch (e) {}
+      }
 
       if (loaded && typeof loaded === 'object') {
         state.lang = loaded.lang === 'en' ? 'en' : 'de';
-        state.buttonLayout = ['gp2040', 'ps4', 'xinput', 'arcade'].includes(loaded.buttonLayout)
-          ? loaded.buttonLayout
-          : 'gp2040';
-
-        // Eingebettete Bibliothek nutzen, wenn localStorage noch leer ist
-        const localLib = Array.isArray(local && local.library) ? local.library : [];
-        const embLib = Array.isArray(embedded && embedded.library) ? embedded.library : [];
-        state.library = localLib.length > 0 ? localLib : embLib;
-
+        state.buttonLayout = ['gp2040','ps4','xinput','arcade'].includes(loaded.buttonLayout) ? loaded.buttonLayout : 'gp2040';
+        if (Array.isArray(loaded.library)) {
+          state.library = loaded.library
+            .filter(e => e && typeof e === 'object' && Array.isArray(e.macroList))
+            .map(e => ({
+              ...e,
+              id: sanitizeEntryId(e.id),
+              fileName: String(e.fileName || 'Unbenannt.json'),
+              game: String(e.game || 'Sonstige'),
+              character: String(e.character || 'Unbekannt'),
+              macroPin: parseTriggerPin(e.macroPin),
+              macroList: normalizeMacroList(e.macroList)
+            }));
+        }
         if (loaded.editor && Array.isArray(loaded.editor.macroList) && loaded.editor.macroList.length > 0) {
           state.editor.loadoutName = loaded.editor.loadoutName || 'Loadout';
           state.editor.macroPin = Number.isInteger(loaded.editor.macroPin) ? loaded.editor.macroPin : -1;
-          state.editor.extraOptions = (loaded.editor.extraOptions && typeof loaded.editor.extraOptions === 'object')
-            ? loaded.editor.extraOptions
-            : {};
+          state.editor.extraOptions = (loaded.editor.extraOptions && typeof loaded.editor.extraOptions === 'object') ? loaded.editor.extraOptions : {};
           state.editor.macroList = normalizeMacroList(loaded.editor.macroList);
         } else {
           state.editor.macroList = createDefaultEditorSlots(8);
@@ -1890,84 +2309,44 @@
           },
           library: state.library
         }));
-      } catch (e) {
-        if (typeof showToast === 'function') {
-          showToast('Browser-Speicher voll (ca. 5 MB Limit)! Bitte als Offline-HTML oder JSON sichern.', 'warn');
-        }
-      }
+      } catch (e) {}
     }
 
-    async function loadDefaultLibraryJson(force = false) {
-      if (!force && state.library.length > 0) return;
+    function parseTriggerPin(v) {
+      if (typeof v === 'boolean' || v === null || v === undefined) return -1;
+      const t = String(v).trim();
+      if (!/^-?\d+$/.test(t)) return -1;
+      const n = Number(t);
+      return (n >= -1 && n <= 29) ? n : -1;
+    }
 
-      if (window.location.protocol === 'file:') {
-        if (force) {
-          showToast('Auto-Laden funktioniert nur über GitHub Pages (HTTPS) oder die lokale Hub-Bridge, nicht per Doppelklick (file://).', 'warn');
-        }
-        return;
-      }
+    function clampU32(v) {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      return Math.min(0xFFFFFFFF, Math.trunc(n)) >>> 0;
+    }
 
-      try {
-        const res = await fetch(DEFAULT_LIBRARY_URL, { cache: 'no-cache' });
-        if (!res.ok) {
-          if (force) {
-            showToast(`gp2040-ce-combo-bibliothek.json nicht gefunden (HTTP ${res.status}).`, 'warn');
-          }
-          return;
-        }
-
-        const parsed = await res.json();
-        let entries = [];
-
-        if (parsed && parsed.gp2040OfflineLibrary && Array.isArray(parsed.entries)) {
-          entries = parsed.entries;
-        } else if (Array.isArray(parsed)) {
-          entries = parsed;
-        }
-
-        const validEntries = entries
-          .filter(e => e && Array.isArray(e.macroList))
-          .map((e, i) => ({
-            ...e,
-            id: e.id || `lib_repo_${Date.now()}_${i}`,
-            macroList: normalizeMacroList(e.macroList)
-          }));
-
-        if (validEntries.length === 0) {
-          if (force) {
-            showToast('Die Repo-JSON enthält keine gültigen Combo-Pakete.', 'warn');
-          }
-          return;
-        }
-
-        state.library = validEntries;
-        persistState();
-        renderLibrary();
-        showToast(`${validEntries.length} Combo-Paket(e) aus dem Repo geladen.`, 'info');
-      } catch (err) {
-        console.warn('Standard-Bibliothek konnte nicht geladen werden:', err);
-        if (force) {
-          showToast(`Fehler beim Laden der Repo-Bibliothek: ${err.message}`, 'error');
-        }
-      }
+    function sanitizeEntryId(id) {
+      const clean = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      return clean || ('lib_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
     }
 
     function normalizeMacroList(rawList) {
       return rawList.map(item => {
         const inputs = Array.isArray(item && item.macroInputs) ? item.macroInputs.slice(0, MAX_LINES).map(l => ({
-          buttonMask: Math.max(0, parseInt(l.buttonMask, 10) || 0),
-          duration: Math.max(0, parseInt(l.duration, 10) || 0),
-          waitDuration: Math.max(0, parseInt(l.waitDuration, 10) || 0)
+          buttonMask: clampU32(parseInt(l && l.buttonMask, 10) || 0),
+          duration: clampU32(parseInt(l && l.duration, 10) || 0),
+          waitDuration: clampU32(parseInt(l && l.waitDuration, 10) || 0)
         })) : [];
         return {
           enabled: Boolean(item && item.enabled),
           exclusive: item && item.exclusive !== undefined ? Boolean(item.exclusive) : true,
           interruptible: item && item.interruptible !== undefined ? Boolean(item.interruptible) : true,
           showFrames: Boolean(item && item.showFrames),
-          macroType: [1, 2, 3].includes(Number(item && item.macroType)) ? Number(item.macroType) : 1,
+          macroType: [1, 2, 3].includes(Number(item && item.macroType)) ? Number(item && item.macroType) : 1,
           useMacroTriggerButton: Boolean(item && item.useMacroTriggerButton),
-          macroTriggerPin: Number.isInteger(Number(item && item.macroTriggerPin)) ? Number(item.macroTriggerPin) : -1,
-          macroTriggerButton: Math.max(0, parseInt(item && item.macroTriggerButton, 10) || 0),
+          macroTriggerPin: parseTriggerPin(item && item.macroTriggerPin),
+          macroTriggerButton: clampU32(parseInt(item && item.macroTriggerButton, 10) || 0),
           macroLabel: typeof (item && item.macroLabel) === 'string' ? item.macroLabel.slice(0, 80) : '',
           macroInputs: inputs
         };
@@ -1997,6 +2376,12 @@
 
       const totalEntries = view.getUint16(eocdOffset + 10, true);
       const cdOffset = view.getUint32(eocdOffset + 16, true);
+      if (totalEntries === 0xFFFF || cdOffset === 0xFFFFFFFF) {
+        throw new Error('ZIP64-Archive werden nicht unterstützt.');
+      }
+      if (cdOffset >= bytes.length && totalEntries > 0) {
+        throw new Error('Beschädigtes ZIP-Archiv (Central Directory außerhalb der Datei).');
+      }
       const results = [];
 
       let ptr = cdOffset;
@@ -2013,32 +2398,37 @@
         const entryPath = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
         ptr += 46 + nameLen + extraLen + commentLen;
 
+        // Skip directories and macOS metadata files
         if (entryPath.endsWith('/') || entryPath.includes('__MACOSX/')) continue;
         if (!entryPath.toLowerCase().endsWith('.json')) continue;
 
+        // Parse Local File Header (0x04034b50) to find exact data offset
         if (localHeaderOffset + 30 > bytes.length || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
           continue;
         }
         const lfNameLen = view.getUint16(localHeaderOffset + 26, true);
         const lfExtraLen = view.getUint16(localHeaderOffset + 28, true);
         const dataStart = localHeaderOffset + 30 + lfNameLen + lfExtraLen;
+        if (dataStart < 0 || dataStart + compressedSize > bytes.length) continue;
         const compressedData = bytes.subarray(dataStart, dataStart + compressedSize);
 
         let textContent = '';
         if (compressionMethod === 0) {
+          // Method 0: Stored (uncompressed)
           textContent = decoder.decode(compressedData);
         } else if (compressionMethod === 8) {
+          // Method 8: Deflate via native browser DecompressionStream('deflate-raw')
           if (typeof DecompressionStream === 'undefined') {
             throw new Error('Dieser Browser unterstützt DecompressionStream("deflate-raw") nicht.');
           }
           const ds = new DecompressionStream('deflate-raw');
           const writer = ds.writable.getWriter();
-          writer.write(compressedData);
-          writer.close();
+          writer.write(compressedData).catch(() => {});
+          writer.close().catch(() => {});
           const decompressedBuf = await new Response(ds.readable).arrayBuffer();
           textContent = decoder.decode(decompressedBuf);
         } else {
-          continue;
+          continue; // Unsupported compression method
         }
 
         results.push({ path: entryPath, text: textContent });
@@ -2054,6 +2444,7 @@
       let macroPin = -1;
 
       if (Array.isArray(parsed)) {
+        // Could be array of macros OR array of macroInputs
         if (parsed.length > 0 && parsed[0] && 'buttonMask' in parsed[0]) {
           const single = createEmptyMacro();
           single.enabled = true;
@@ -2102,6 +2493,7 @@
       }
 
       if (!character) {
+        // Fallback: derive clean name from filename
         const base = filePath.split('/').pop().replace(/\.json$/i, '');
         const cleaned = base
           .replace(/gp2040[-_]?ce/ig, '')
@@ -2143,6 +2535,7 @@
             for (const entry of entries) {
               try {
                 const parsed = JSON.parse(entry.text);
+                // Check if it's a previously exported library backup
                 if (parsed && parsed.gp2040OfflineLibrary && Array.isArray(parsed.entries)) {
                   parsed.entries.forEach(e => addLibraryEntryObj(e));
                   addedCount += parsed.entries.length;
@@ -2204,7 +2597,12 @@
     }
 
     function addLibraryEntryObj(entry) {
-      if (!entry.id) entry.id = 'lib_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      if (!entry || typeof entry !== 'object' || !Array.isArray(entry.macroList)) return;
+      entry.id = sanitizeEntryId(entry.id);
+      entry.fileName = String(entry.fileName || 'Unbenannt.json');
+      entry.game = String(entry.game || 'Sonstige');
+      entry.character = String(entry.character || 'Unbekannt');
+      entry.macroPin = parseTriggerPin(entry.macroPin);
       state.library.unshift(entry);
     }
 
@@ -2222,6 +2620,7 @@
     function renderLibrary() {
       document.getElementById('lib-count-badge').textContent = String(state.library.length);
 
+      // Update Character Dropdown preserving current selection
       const charSelect = document.getElementById('lib-char-filter');
       const prevChar = charSelect.value;
       const chars = Array.from(new Set(state.library.map(e => e.character).filter(Boolean))).sort();
@@ -2255,7 +2654,7 @@
             </div>
             <div style="font-size:0.86rem;">
               ${state.library.length === 0
-                ? 'Ziehe deine MK11- oder DBFZ-.zip-Archive bzw. .json-Dateien oben in das Feld, speichere ein Loadout aus dem Editor oder lege eine <code>gp2040-ce-combo-bibliothek.json</code> neben diese HTML-Datei.'
+                ? 'Ziehe deine MK11- oder DBFZ-.zip-Archive bzw. .json-Dateien oben in das Feld oder speichere ein Loadout aus dem Editor.'
                 : 'Passe Suchbegriff oder Spiel-/Charakter-Filter an.'}
             </div>
           </div>
@@ -2319,7 +2718,8 @@
       const entry = state.library.find(e => e.id === id);
       if (!entry) return;
       const payload = { macroPin: entry.macroPin ?? -1, macroList: entry.macroList };
-      const fname = entry.fileName.toLowerCase().endsWith('.json') ? entry.fileName : `${entry.fileName}.json`;
+      const safeBase = String(entry.fileName || 'macro').replace(/[\\/:*?"<>|]/g, '_');
+      const fname = safeBase.toLowerCase().endsWith('.json') ? safeBase : `${safeBase}.json`;
       downloadBlob(JSON.stringify(payload, null, 2), fname, 'application/json');
       showToast(`${fname} exportiert.`, 'success');
     }
@@ -2355,6 +2755,7 @@
        TAB 2: OFFLINE MACRO EDITOR
        ======================================================================== */
     function renderEditor() {
+      // Populate global pin select
       const pinSel = document.getElementById('global-macro-pin');
       pinSel.innerHTML = `<option value="-1" ${state.editor.macroPin === -1 ? 'selected' : ''}>-1 (Nicht zugewiesen)</option>` +
         Array.from({ length: 30 }, (_, p) => `<option value="${p}" ${state.editor.macroPin === p ? 'selected' : ''}>GPIO ${p}</option>`).join('');
@@ -2362,6 +2763,7 @@
       document.getElementById('editor-loadout-name').value = state.editor.loadoutName;
       document.getElementById('global-layout').value = state.buttonLayout;
 
+      // Slot Navigator
       document.getElementById('slot-nav').innerHTML = state.editor.macroList.map((m, idx) => `
         <button type="button" class="slot-pill ${state.editor.openSlots[idx] ? 'is-open' : ''}" onclick="jumpToSlot(${idx})">
           <span class="slot-dot ${m.enabled ? 'on' : ''}"></span>
@@ -2370,6 +2772,7 @@
         </button>
       `).join('');
 
+      // Slot Cards
       document.getElementById('macro-slots-list').innerHTML = state.editor.macroList.map((m, idx) => renderSlotCard(m, idx)).join('');
       if (typeof refreshUsbUiHelpers === 'function') refreshUsbUiHelpers();
     }
@@ -2588,6 +2991,20 @@
     function removeEditorSlot(idx) {
       stopSimulation();
       state.editor.macroList.splice(idx, 1);
+      const nextOpen = {};
+      const nextSub = {};
+      for (const [k, v] of Object.entries(state.editor.openSlots || {})) {
+        const n = Number(k);
+        if (n < idx) nextOpen[n] = v;
+        else if (n > idx) nextOpen[n - 1] = v;
+      }
+      for (const [k, v] of Object.entries(state.editor.subTabs || {})) {
+        const n = Number(k);
+        if (n < idx) nextSub[n] = v;
+        else if (n > idx) nextSub[n - 1] = v;
+      }
+      state.editor.openSlots = nextOpen;
+      state.editor.subTabs = nextSub;
       state.editor.selectedSlots = {};
       persistState();
       renderEditor();
@@ -2687,9 +3104,13 @@
           GAMEPAD_INPUTS.forEach(i => nameMap[i.id.toLowerCase()] = i.mask);
           const parseTok = (tok) => {
             const c = (tok || '0').trim().toLowerCase();
-            if (c.endsWith('f')) return Math.round(parseFloat(c) * FRAME_US);
-            if (c.endsWith('ms')) return Math.round(parseFloat(c) * 1000);
-            return m.showFrames ? Math.round(parseFloat(c) * FRAME_US) : Math.round(parseFloat(c) * 1000);
+            const isF = c.endsWith('f');
+            const isMs = c.endsWith('ms');
+            const num = parseFloat(c);
+            if (!Number.isFinite(num) || num < 0) throw new Error(`Ungültige Dauer: "${tok}"`);
+            if (isF) return clampU32(Math.round(num * FRAME_US));
+            if (isMs) return clampU32(Math.round(num * 1000));
+            return clampU32(m.showFrames ? Math.round(num * FRAME_US) : Math.round(num * 1000));
           };
           parsed = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, MAX_LINES).map(line => {
             const p = line.split('|');
@@ -2989,7 +3410,7 @@
         <div class="callout callout-warn"><div class="callout-title">Warnung</div>Zum Erstellen neuer Makros von Grund auf wird weiterhin der grafische <strong>Editor</strong>-Tab empfohlen.</div>
 
         <h2 id="doc-usb">USB Live-Funktion (Direkte Controller-Anbindung)</h2>
-        <div class="opt-card"><strong>Auto-Erkennung:</strong> Öffnest du den Editor direkt über den GP2040-CE Web Configurator (<code>http://192.168.7.1</code> oder im lokalen WLAN), nutzt er automatisch relative <code>/api/...</code>-Pfade. Lokal (<code>file://</code>) wird standardmäßig <code>http://127.0.0.1:8787</code> bzw. <code>http://192.168.7.1</code> verwendet.</div>
+        <div class="opt-card"><strong>Auto-Erkennung:</strong> Öffnest du den Editor direkt über den GP2040-CE Web Configurator (<code>http://192.168.7.1</code> oder im lokalen WLAN), nutzt er automatisch relative <code>/api/...</code>-Pfade. Lokal (<code>file://</code>) wird standardmäßig <code>http://192.168.7.1</code> verwendet.</div>
         <div class="opt-card"><strong>Auslesen (<code>GET /api/getMacroAddonOptions</code>):</strong> Du kannst entweder <em>alle Slots</em> (dynamisch für 6, 8, 10, 12, 16 oder 24 Slots) oder gezielt einen <em>einzelnen Slot</em> laden, ohne deine übrigen lokalen Slots zu überschreiben.</div>
         <div class="opt-card"><strong>Sicheres Senden (Read-Modify-Write):</strong> Beim Senden einzelner oder ausgewählter Slots wird unmittelbar vorher der aktuelle Board-Stand geholt, nur die gewählten Slots werden ersetzt und alle anderen Slots, <code>macroPin</code>, <code>macroBoardLedEnabled</code> sowie weitere Firmware-Felder bleiben unverändert erhalten.</div>
         <div class="callout callout-warn"><div class="callout-title">Hinweis zu HTTPS (GitHub Pages)</div>Browser blockieren aus Sicherheitsgründen direkte Anfragen von <code>https://</code> an <code>http://192.168.7.1</code> (Mixed Content). Lade den Editor oben rechts als Offline-HTML herunter und öffne ihn lokal, oder hoste ihn direkt auf dem Controller.</div>
@@ -3044,7 +3465,7 @@
         <div class="callout callout-warn"><div class="callout-title">Warning</div>It is recommended to still use the <strong>Editor</strong> tab to make macros from scratch.</div>
 
         <h2 id="doc-usb">USB Live Sync (Direct Controller Connection)</h2>
-        <div class="opt-card"><strong>Auto-Detection:</strong> When opened directly from the GP2040-CE Web Configurator (<code>http://192.168.7.1</code> or local LAN), the editor automatically uses relative <code>/api/...</code> paths. When opened locally (<code>file://</code>), it defaults to <code>http://127.0.0.1:8787</code> or <code>http://192.168.7.1</code>.</div>
+        <div class="opt-card"><strong>Auto-Detection:</strong> When opened directly from the GP2040-CE Web Configurator (<code>http://192.168.7.1</code> or local LAN), the editor automatically uses relative <code>/api/...</code> paths. When opened locally (<code>file://</code>), it defaults to <code>http://192.168.7.1</code>.</div>
         <div class="opt-card"><strong>Reading (<code>GET /api/getMacroAddonOptions</code>):</strong> Pull either <em>all slots</em> (dynamically matching 6, 8, 10, 12, 16, or 24-slot firmwares) or a <em>single slot</em> without overwriting your other local slots.</div>
         <div class="opt-card"><strong>Safe Writing (Read-Modify-Write):</strong> Before pushing single or selected slots, the current board snapshot is fetched, only the chosen slots are replaced, and <code>macroPin</code>, <code>macroBoardLedEnabled</code>, and unknown firmware fields remain intact.</div>
         <div class="callout callout-warn"><div class="callout-title">HTTPS Note (GitHub Pages)</div>Browsers block requests from <code>https://</code> pages to <code>http://192.168.7.1</code> (Mixed Content). Save the standalone offline HTML via the top-right button and open it locally, or run it directly on the controller.</div>
@@ -3236,13 +3657,25 @@
     }
 
     function copyText(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          () => showToast('In Zwischenablage kopiert.', 'success'),
+          () => copyTextFallback(text)
+        );
+        return;
+      }
+      copyTextFallback(text);
+    }
+
+    function copyTextFallback(text) {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
       ta.style.left = '-9999px';
       document.body.appendChild(ta);
       ta.select();
-      const ok = document.execCommand('copy');
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
       document.body.removeChild(ta);
       showToast(ok ? 'In Zwischenablage kopiert.' : 'Kopieren fehlgeschlagen.', ok ? 'success' : 'warn');
     }
@@ -3266,6 +3699,10 @@
     }
 
     /* ========================================================================
+       INIT & DRAG-AND-DROP BINDINGS
+       ======================================================================== */
+
+    /* ========================================================================
        USB LIVE CLIENT (GP2040-CE HTTP API, READ-MODIFY-WRITE, PAYLOAD GUARD)
        ======================================================================== */
     const USB_CFG_KEY = 'gp2040_ce_offline_usb_cfg_v1';
@@ -3279,7 +3716,7 @@
       timeoutMs: 6000,
       connected: false,
       busy: false,
-      env: 'local', // 'embedded' | 'https' | 'file' | 'http' | 'bridge'
+      env: 'local', // 'embedded' | 'https' | 'file' | 'http'
       liveOptions: null, // last raw GET /api/getMacroAddonOptions response
       lastSyncAt: null,
       pendingPush: null, // { mode: 'all'|'selected'|'single', slotIdx?: number, liveData, indices }
@@ -3289,8 +3726,8 @@
     function detectUsbEnvironment() {
       const proto = window.location.protocol;
       const host = window.location.hostname;
-      const isLocalBridge = host === '127.0.0.1' || host === 'localhost';
-      const isPrivateIp = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+      const isLocalBridge = host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+      const isPrivateIp = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host);
       const isControllerHost = host === '192.168.7.1' || host.endsWith('.local') || isPrivateIp;
 
       if (proto === 'https:') return 'https';
@@ -3307,6 +3744,22 @@
       return u.replace(/\/+$/, '');
     }
 
+    function isLoopbackHttpUrl(url) {
+      return /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(String(url || '').trim());
+    }
+
+    function switchToLocalBridge() {
+      usbState.useRelative = false;
+      usbState.baseUrl = 'http://127.0.0.1:8787';
+      const urlEl = document.getElementById('usb-base-url');
+      const relEl = document.getElementById('usb-use-relative');
+      if (relEl) relEl.checked = false;
+      if (urlEl) { urlEl.value = usbState.baseUrl; urlEl.disabled = false; }
+      onUsbConfigChange();
+      hideUsbBanner();
+      showToast('URL auf lokale Bridge (http://127.0.0.1:8787) umgestellt.', 'info');
+    }
+
     function getActiveApiBase() {
       return usbState.useRelative ? '' : normalizeBaseUrl(usbState.baseUrl);
     }
@@ -3316,7 +3769,7 @@
       if (usbState.env === 'embedded' || usbState.env === 'bridge') {
         usbState.useRelative = true;
         usbState.baseUrl = window.location.origin;
-      } else if (usbState.env === 'file') {
+      } else if (usbState.env === 'file' || usbState.env === 'https') {
         usbState.baseUrl = 'http://127.0.0.1:8787';
       }
       try {
@@ -3331,7 +3784,14 @@
             }
             usbState.useRelative = (cfg.useRelative !== false);
           } else {
-            if (typeof cfg.baseUrl === 'string' && cfg.baseUrl.trim()) usbState.baseUrl = normalizeBaseUrl(cfg.baseUrl);
+            if (typeof cfg.baseUrl === 'string' && cfg.baseUrl.trim()) {
+              const savedUrl = normalizeBaseUrl(cfg.baseUrl);
+              if ((usbState.env === 'https' || usbState.env === 'file') && savedUrl === 'http://192.168.7.1') {
+                usbState.baseUrl = 'http://127.0.0.1:8787';
+              } else {
+                usbState.baseUrl = savedUrl;
+              }
+            }
             if (typeof cfg.useRelative === 'boolean' && usbState.env !== 'https' && usbState.env !== 'file') {
               usbState.useRelative = cfg.useRelative;
             }
@@ -3369,8 +3829,7 @@
       }
 
       const httpsWarn = document.getElementById('usb-https-warn');
-      const isLocalTarget = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(usbState.baseUrl);
-      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !isLocalTarget));
+      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !usbState.useRelative && !isLoopbackHttpUrl(usbState.baseUrl)));
 
       const eng = document.getElementById('usb-api-engine');
       if (eng) {
@@ -3409,6 +3868,9 @@
         usbState.timeoutMs = Math.max(1500, Math.min(30000, parseInt(toEl.value, 10) || 6000));
         toEl.value = usbState.timeoutMs;
       }
+      const httpsWarn = document.getElementById('usb-https-warn');
+      const isLocalTarget = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(usbState.baseUrl);
+      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !usbState.useRelative && !isLocalTarget));
       saveUsbConfig();
     }
 
@@ -3526,13 +3988,13 @@
         showFrames: Boolean(m.showFrames),
         macroType: [1, 2, 3].includes(Number(m.macroType)) ? Number(m.macroType) : 1,
         useMacroTriggerButton: Boolean(m.useMacroTriggerButton),
-        macroTriggerPin: Number.isInteger(Number(m.macroTriggerPin)) ? Number(m.macroTriggerPin) : -1,
-        macroTriggerButton: Math.max(0, parseInt(m.macroTriggerButton, 10) || 0),
+        macroTriggerPin: parseTriggerPin(m.macroTriggerPin),
+        macroTriggerButton: clampU32(parseInt(m.macroTriggerButton, 10) || 0),
         macroLabel: typeof m.macroLabel === 'string' ? m.macroLabel.slice(0, 64) : '',
         macroInputs: (Array.isArray(m.macroInputs) ? m.macroInputs : []).slice(0, MAX_LINES).map(l => ({
-          buttonMask: Math.max(0, parseInt(l.buttonMask, 10) || 0),
-          duration: Math.max(0, parseInt(l.duration, 10) || 0),
-          waitDuration: Math.max(0, parseInt(l.waitDuration, 10) || 0)
+          buttonMask: clampU32(parseInt(l && l.buttonMask, 10) || 0),
+          duration: clampU32(parseInt(l && l.duration, 10) || 0),
+          waitDuration: clampU32(parseInt(l && l.waitDuration, 10) || 0)
         }))
       };
     }
@@ -3555,6 +4017,7 @@
     }
 
     function refreshUsbUiHelpers() {
+      // Single slot dropdown in USB bar (uses max of board & editor slots)
       const sel = document.getElementById('usb-single-slot-select');
       if (sel) {
         const liveList = usbState.liveOptions && Array.isArray(usbState.liveOptions.macroList) ? usbState.liveOptions.macroList : [];
@@ -3567,12 +4030,14 @@
         }).join('');
       }
 
+      // Selected count pill
       const cntEl = document.getElementById('usb-sel-count');
       if (cntEl) {
         const n = Object.keys(state.editor.selectedSlots || {}).filter(k => state.editor.selectedSlots[k] && Number(k) < state.editor.macroList.length).length;
         cntEl.textContent = `(${n})`;
       }
 
+      // Payload guard meter
       const payloadStr = JSON.stringify(buildEditorPayload(true));
       const bytes = getByteLength(payloadStr);
       const pct = Math.min(100, Math.round((bytes / PAYLOAD_MAX_REF) * 100));
@@ -3587,6 +4052,7 @@
         txt.textContent = `${formatKb(bytes)} (${bytes} B) / 32 KB${tag}`;
       }
 
+      // Meta info
       const meta = document.getElementById('usb-meta-info');
       if (meta) {
         if (usbState.liveOptions) {
@@ -3614,7 +4080,7 @@
         if (!res.ok) {
           let bodySnippet = '';
           try { bodySnippet = (await res.text()).slice(0, 160); } catch (_) {}
-          if (res.status === 502 && (usbState.useRelative || /^http:\/\/(127\.0\.0\.1|localhost)/i.test(base))) {
+          if ((res.status === 502 || res.status === 504) && (usbState.useRelative || /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])/i.test(base))) {
             throw new Error('Hub-Bridge läuft, aber der Controller antwortet nicht auf 192.168.7.1. Halte beim Anstecken S2 (Start) für den Web-Configurator gedrückt.');
           }
           throw new Error(`HTTP ${res.status} (${res.statusText})${bodySnippet ? ': ' + bodySnippet : ''}`);
@@ -3627,8 +4093,12 @@
           throw new Error(`Zeitüberschreitung nach ${usbState.timeoutMs} ms (${url}).`);
         }
         if (err instanceof TypeError) {
+          if (isLoopbackHttpUrl(base)) {
+            const pnaHint = usbState.env === 'https' ? ' Falls dein Browser fragt, erlaube den Zugriff auf lokale Netzwerke.' : '';
+            throw new Error(`Lokale Bridge (${base}) nicht erreichbar. Starte gp2040-bridge.cmd (oder Start-Hub.cmd).${pnaHint}`);
+          }
           if (usbState.env === 'https') {
-            throw new Error(`Anfrage an ${url} vom Browser blockiert (HTTPS Mixed Content / CORS). Bitte Datei lokal als Offline-HTML oder direkt über 192.168.7.1 öffnen.`);
+            throw new Error(`Anfrage an ${url} vom Browser blockiert (HTTPS Mixed Content / CORS). Stelle die URL auf http://127.0.0.1:8787 um und starte gp2040-bridge.cmd.`);
           }
           throw new Error(`Verbindung zu ${url} fehlgeschlagen. Läuft der Controller im Web-Configurator-Modus (Start/S2 beim Anstecken) und stimmt die IP?`);
         }
@@ -3737,6 +4207,7 @@
           showToast(msg, 'warn');
           return;
         }
+        // Extend editor list with empty slots if reading a higher board slot
         while (state.editor.macroList.length <= idx) {
           state.editor.macroList.push(createEmptyMacro());
         }
@@ -3956,6 +4427,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: bodyStr
         });
+        // Update live snapshot with pushed payload (and refresh via GET for verification if possible)
         usbState.liveOptions = merged;
         usbState.lastSyncAt = new Date();
         try { await usbFetchLiveOptions(); } catch (_) {}
@@ -4037,7 +4509,7 @@
         const hasL = (mask & LEFT) !== 0;
         const hasR = (mask & RIGHT) !== 0;
         if (hasL !== hasR) {
-          line.buttonMask = mask ^ (LEFT | RIGHT);
+          line.buttonMask = (mask ^ (LEFT | RIGHT)) >>> 0;
         }
       });
       persistState();
@@ -4113,13 +4585,16 @@
       if (urlEl) { urlEl.value = clean; urlEl.disabled = usbState.useRelative; }
       if (relEl && !relEl.disabled) relEl.checked = usbState.useRelative;
       const httpsWarn = document.getElementById('usb-https-warn');
-      const isLocalTarget = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(clean);
-      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !isLocalTarget));
+      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !usbState.useRelative && !isLoopbackHttpUrl(clean)));
     }
 
     function initUsbLive() {
       const params = new URLSearchParams(window.location.search);
-      if (window.self !== window.top || params.get('embed') === '1') {
+      try {
+        if (window.self !== window.top || params.get('embed') === '1') {
+          document.documentElement.classList.add('in-iframe');
+        }
+      } catch {
         document.documentElement.classList.add('in-iframe');
       }
       loadUsbConfig();
@@ -4128,10 +4603,16 @@
       }
       refreshUsbUiHelpers();
       window.addEventListener('message', (ev) => {
+        if (ev.source !== window.parent && ev.source !== window.opener) return;
         const msg = ev.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'gp2040:bridge-config' && msg.baseUrl) {
           applyBridgeConfigFromHub(msg.baseUrl);
+        } else if (msg.type === 'gp2040:target-changed' && !usbState.busy) {
+          usbState.liveOptions = null;
+          usbState.connected = false;
+          updateUsbStatusUi('idle', 'Ziel gewechselt — neu verbinden');
+          renderEditor();
         } else if (msg.type === 'gp2040:bridge-status' && !usbState.busy) {
           if (msg.state === 'ONLINE' && !usbState.connected) {
             usbState.connected = true;
@@ -4150,9 +4631,6 @@
       }
     }
 
-    /* ========================================================================
-       INIT & DRAG-AND-DROP BINDINGS
-       ======================================================================== */
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       document.getElementById('lang-de-btn').classList.toggle('active', state.lang === 'de');
@@ -4163,7 +4641,6 @@
       renderLibrary();
       renderEditor();
       renderDocs();
-      loadDefaultLibraryJson();
 
       const dz = document.getElementById('lib-dropzone');
       ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {

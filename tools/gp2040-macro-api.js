@@ -482,12 +482,17 @@
 
       if (!opts.skipSocdValidation && typeof globalThis !== 'undefined' && globalThis.GP2040MacroValidator) {
         const check = globalThis.GP2040MacroValidator.validateData(diff.payload, { file: '<live-push>' });
-        if (!check.ok) {
+        const isValid = Boolean(check && (typeof check.valid === 'boolean' ? check.valid : check.ok));
+        if (!isValid) {
+          const errs = Array.isArray(check && check.errors) ? check.errors : [];
+          const errText = errs.map(function (e) {
+            return typeof e === 'string' ? e : (e && e.message ? e.message : String(e));
+          }).join(' | ');
           return {
             pushed: false,
             aborted: true,
-            validationErrors: check.errors,
-            reason: 'SOCD-/Validierungsfehler vor Push erkannt: ' + check.errors.map(function (e) { return e.message; }).join(' | '),
+            validationErrors: errs,
+            reason: 'SOCD-/Validierungsfehler vor Push erkannt: ' + (errText || 'Unbekannter Validierungsfehler'),
             diff,
             response: null
           };

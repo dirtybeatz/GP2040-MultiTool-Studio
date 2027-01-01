@@ -1068,7 +1068,7 @@
             <div class="card">
               <h3>Firmware flashen <span class="badge" id="toolsFlashBadge">Prüfe…</span></h3>
               <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-muted);">
-                Startet <code>tools/auto-flash.ps1</code> auf Windows im eigenen Konsolenfenster (Backup → Flash → Restore).
+                Startet <code>auto-flash.ps1</code> auf Windows im eigenen Konsolenfenster (Backup → Flash → Restore).
               </p>
               <div class="btn-row" id="toolsPrereqRow" style="margin-bottom:10px;"></div>
               <div class="field" style="margin-bottom:10px;">
@@ -1297,7 +1297,6 @@
         <table class="shortcut-table">
           <tr><td>Startseite (Kacheln)</td><td><span class="kbd">0</span> oder <span class="kbd">H</span></td></tr>
           <tr><td>Direkt zu Tab 1–9 wechseln</td><td><span class="kbd">1</span> … <span class="kbd">9</span></td></tr>
-          <tr><td>Weitere Tools &amp; Suche</td><td><span class="kbd">Ctrl</span> + <span class="kbd">K</span></td></tr>
           <tr><td>Schnellwechsel / Suche</td><td><span class="kbd">Ctrl</span> + <span class="kbd">K</span></td></tr>
           <tr><td>Controller jetzt prüfen</td><td><span class="kbd">R</span></td></tr>
           <tr><td>Kompakte Ansicht umschalten</td><td><span class="kbd">C</span></td></tr>
@@ -1363,8 +1362,6 @@
         banks: './flash-bank-builder.html',
         diff: './boardconfig-diff.html',
         timing: './combo-timing-analyzer.html',
-        doctor: './combo-doctor.html',
-        auditor: './gp2040-combo-auditor-fixer.html',
         oled: './oled-splash-editor.html',
         wireless: './pico2w-wireless.html',
         diag: './hub-diagnostics.html',
@@ -1379,21 +1376,18 @@
 
       const TOOLS = [
         { id: 'home',      key: '0', label: 'Start',          icon: 'home',    type: 'builtin', hideTile: true },
-        { id: 'webconfig', key: '',  label: 'Web Config',     icon: 'sliders', type: 'embed',   badge: 'Pro', badgeTone: 'ok', desc: 'Web Configurator Pro: klickbarer Hotkey-Editor, Save-Diff, Feld-Suche, Custom-Schema & Header-Export.' },
+        { id: 'webconfig', key: '6', label: 'Web Config',     icon: 'sliders', type: 'embed',   badge: 'Pro', badgeTone: 'ok', desc: 'Web Configurator Pro: klickbarer Hotkey-Editor, Save-Diff, Feld-Suche, Custom-Schema & Header-Export.' },
         { id: 'macro',  key: '1', label: 'Makro-Studio',   icon: 'macro',  type: 'embed',   badge: 'USB Live',   badgeTone: 'ok', desc: 'Offline-Makro-Editor, Combo-Bibliothek (ZIP/JSON), P1/P2-Swap & USB Live Sync.' },
         { id: 'tester', key: '2', label: 'Input-Tester',   icon: 'pad',    type: 'builtin', badge: 'Integriert', badgeTone: 'ok', desc: 'Live-Buttons, Achsen und Eingabe-Log direkt über die Browser Gamepad API.' },
         { id: 'bridge', key: '3', label: 'Bridge & Sync',  icon: 'bridge', type: 'builtin', badge: 'Integriert', badgeTone: 'accent', desc: 'Status, Sofort-Backup, Makro-Pull und Reboot über 192.168.7.1 oder Proxy.' },
         { id: 'fleet',  key: '4', label: 'Fleet-Manager',  icon: 'fleet',  type: 'embed',   badge: 'HTML-Tool',  badgeTone: 'accent', desc: 'Multi-Controller-Übersicht, Slot-Status & Cross-Board-Sync ohne Pin-Überschreibung.' },
-        { id: 'tools',  key: '5', label: 'Flash & Backup', icon: 'wrench', type: 'builtin', badge: 'Lokal',      desc: 'Startet Flash-Flatbox, Flash-Haute42, FlashPico2W und Backup-GP2040-Repo direkt.' },
-        { id: 'layout', key: '6', label: 'Hitbox / Studio', icon: 'layout', type: 'embed',  badge: 'Optional',   desc: 'Optionales zweites HTML-Tool (Pfad in den Einstellungen anpassbar).' },
+        { id: 'tools',  key: '5', label: 'Flash & Backup', icon: 'wrench', type: 'builtin', badge: 'Lokal',      desc: 'Startet Flash-Flatbox, Flash-Haute42, Flash-Pico2W und Backup-GP2040-Repo direkt.' },
         { id: 'pinout', key: '7', label: 'Pinout-Planer',   icon: 'chip',   type: 'embed',  badge: 'Hardware',   badgeTone: 'ok', desc: 'GPIO-Belegung, I2C-OLED, PCF8575, USB-Host, Konflikt-Check & BoardConfig.h.' },
         { id: 'eeprom',   key: '8', label: 'EEPROM-Rechner',  icon: 'gauge',  type: 'embed', badge: '32/64 KB',   badgeTone: 'accent', desc: 'Budget-Rechner für Add-ons, Makro-Slots (6–24), Flash-ROM & Live-Report.' },
         { id: 'profiles', key: '9', label: 'Profil-Matrix',   icon: 'matrix', type: 'embed', badge: 'Profile 1–4',badgeTone: 'ok',     desc: 'Alle 4 Pin-Profile nebeneinander bearbeiten (z. B. FPS ohne R3) & Live-Sync.' },
         { id: 'banks',    key: '',  label: 'Flash-Bänke',     icon: 'layers', type: 'embed', badge: 'C++ Header', badgeTone: 'accent', desc: '3-Bank Flash-ROM Builder (flash_macros.h) inkl. P2-Mirror & 0 B EEPROM.' },
         { id: 'diff',     key: '',  label: 'Config-Diff',     icon: 'diff',   type: 'embed', badge: 'Merge',      desc: 'Vergleicht zwei BoardConfig.h-Dateien per #define und führt sie zusammen.' },
         { id: 'timing',   key: '',  label: 'Timing-Analyzer', icon: 'clock',  type: 'embed', badge: '60 FPS',     desc: 'Prüft Combos auf Frame-Drift (16.666 ms) und vergleicht zwei Timelines.' },
-        { id: 'doctor',   key: '',  label: 'Combo-Doktor',    icon: 'doctor', type: 'embed', badge: 'Fix & Sweep', badgeTone: 'ok', desc: 'Bresenham-Rundung (60/59,94 Hz), Min-Hold, Neutral-Gap, Spiel-Checks & Multi-Slot Timing-Sweep.' },
-        { id: 'auditor',  key: '',  label: 'Combo-Auditor',   icon: 'audit',  type: 'embed', badge: 'MK11 / MKXL', badgeTone: 'ok', desc: 'Prüft & repariert Combos (ZIP/JSON/Bibliothek): Side-Switch, Dashes, 2f-Taps, Runs & Diff.' },
         { id: 'oled',     key: '',  label: 'OLED-Editor',     icon: 'screen', type: 'embed', badge: '128×64',     badgeTone: 'ok',     desc: 'Pixel-Editor, Bild-Import mit Dithering, Text-Stempel & Live-Push.' },
         { id: 'wireless', key: '',  label: 'Pico 2 W WLAN',   icon: 'wifi',   type: 'embed', badge: 'CYW43439',   desc: 'WLAN/USB-Ziele umschalten, Funkchip-Pin-Guard & Build-Snippet.' },
         { id: 'diag',     key: '',  label: 'Hub-Diagnose',    icon: 'diag',     type: 'embed', badge: 'Self-Check', desc: 'Prüft Bridge, gh-Auth, Dateien, Browser-APIs & localStorage-Gesamtbackup.' },
@@ -1402,7 +1396,8 @@
         { id: 'serial',   key: '',  label: 'Serial-Monitor',  icon: 'terminal', type: 'embed', badge: 'Web Serial', badgeTone: 'ok',     desc: 'USB-CDC Debug-Konsole (Chromium) mit Filter, Regex, Hex, DTR/RTS & .log-Export.' },
         { id: 'inputviewer', key: '', label: 'Input-Viewer',  icon: 'history',  type: 'embed', badge: '60 FPS',     badgeTone: 'ok',     desc: 'Fighting-Game Input-History mit 60-FPS-Frame-Zähler (16,666 ms) & JSON-Export.' },
         { id: 'maskcalc',    key: '', label: 'Mask-Rechner',  icon: 'calc',     type: 'embed', badge: 'Bitmask',    badgeTone: 'accent', desc: 'GP2040-CE Bitmask-Rechner, P1↔P2 Side-Swap, 60-FPS-Snap & C++ Flash-ROM-Export.' },
-        { id: 'firmware',    key: '', label: 'Firmware-Hub',  icon: 'download', type: 'embed', badge: 'UF2 Flash',  badgeTone: 'warn',   desc: 'GitHub-Releases nach Board filtern & .uf2 per Bridge oder RPI-RP2-Ordner flashen.' }
+        { id: 'firmware',    key: '', label: 'Firmware-Hub',  icon: 'download', type: 'embed', badge: 'UF2 Flash',  badgeTone: 'warn',   desc: 'GitHub-Releases nach Board filtern & .uf2 per Bridge oder RPI-RP2-Ordner flashen.' },
+        { id: 'layout',      key: '', label: 'Macro-Suite',   icon: 'layout',   type: 'embed', badge: 'Bänke',      badgeTone: 'accent', desc: 'Offline Macro Suite: Combo-Editor für Flash-Bänke (banks.json), Web-UI Backup-Merge & Referenz.' }
       ];
 
       const GP_LABELS = [
@@ -1468,9 +1463,12 @@
           if (merged.toolUrls.fleet === 'http://127.0.0.1:8765' || merged.toolUrls.fleet === 'http://127.0.0.1:8765/') {
             merged.toolUrls.fleet = './fleet-manager.html';
           }
-          // Migration alter Kachel-6-URL (Hitbox Studio -> Offline Macro Suite)
           if (typeof merged.toolUrls.layout === 'string' && /(^|\/)gp2040_ce_hitbox_macro_studio\.html$/i.test(merged.toolUrls.layout.trim())) {
             merged.toolUrls.layout = './gp2040-macro-editor.html';
+          }
+          // Auf HTTPS altes direktes 192.168.7.1 aus localStorage auf die lokale Bridge migrieren
+          if (location.protocol === 'https:' && String(merged.baseUrl || '').replace(/\/+$/, '') === 'http://192.168.7.1') {
+            merged.baseUrl = 'http://127.0.0.1:8787';
           }
           // Wenn Hub lokal auf anderem Port laeuft und noch Standard-8787 gespeichert ist, anpassen
           if (isLocalHttpOrigin() && merged.baseUrl === 'http://127.0.0.1:8787' && location.origin !== 'http://127.0.0.1:8787') {
@@ -1501,7 +1499,7 @@
 
       function appendLog(elId, msg, tone = '') {
         const box = $(elId);
-        if (box.textContent === 'Bereit.' || box.textContent === 'Warte auf Eingaben…') box.textContent = '';
+        if (box.textContent === 'Bereit.' || box.textContent === 'Warte auf Eingaben…' || box.textContent === 'Noch kein Skript gestartet.') box.textContent = '';
         const line = document.createElement('div');
         if (tone) line.className = tone;
         const ts = new Date().toTimeString().slice(0, 8);
@@ -1514,12 +1512,14 @@
       // ===== GP2040 BRIDGE =====
       class GP2040Bridge {
         constructor(baseUrl) {
-          this.baseUrl = baseUrl.replace(/\/$/, '');
-          this.state = 'OFFLINE'; // OFFLINE | PROXY_ONLY | CHECKING | ONLINE | BUSY | BLOCKED | ERROR
+          this.baseUrl = String(baseUrl ?? '').replace(/\/+$/, '');
+          this.state = 'OFFLINE'; // OFFLINE | PROXY_ONLY | CHECKING | ONLINE | BUSY | BLOCKED | LOCKED | ERROR
           this.device = null;
           this.detail = '';
           this.queue = Promise.resolve();
           this.timer = null;
+          this._pingInFlight = false;
+          this._stateGen = 0;
           this.onStateChange = () => {};
 
           document.addEventListener('visibilitychange', () => {
@@ -1528,11 +1528,11 @@
         }
 
         setBaseUrl(url) {
-          this.baseUrl = url.replace(/\/$/, '');
+          this.baseUrl = String(url ?? '').replace(/\/+$/, '');
         }
 
         isLocalhost() {
-          return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(this.baseUrl);
+          return /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(this.baseUrl);
         }
 
         isBridgeOrigin() {
@@ -1541,25 +1541,28 @@
         }
 
         setState(state, detail = '') {
+          this._stateGen += 1;
           this.state = state;
           this.detail = detail;
           this.onStateChange(state, this.device, detail);
         }
 
         enqueue(task) {
-          this.queue = this.queue.then(task, task);
-          return this.queue;
+          const next = this.queue.then(task, task);
+          this.queue = next.catch(() => {});
+          return next;
         }
 
         request(path, { method = 'GET', body = null, timeout = 1500 } = {}) {
           return this.enqueue(async () => {
             const controller = new AbortController();
             const id = setTimeout(() => controller.abort(), timeout);
+            const hasBody = body !== null && body !== undefined;
             try {
               const res = await fetch(`${this.baseUrl}${path}`, {
                 method,
-                headers: body ? { 'Content-Type': 'application/json' } : {},
-                body: body ? JSON.stringify(body) : null,
+                headers: hasBody ? { 'Content-Type': 'application/json' } : {},
+                body: hasBody ? JSON.stringify(body) : null,
                 signal: controller.signal,
                 cache: 'no-store'
               });
@@ -1570,7 +1573,10 @@
                 throw err;
               }
               await new Promise((r) => setTimeout(r, 60));
-              return text ? JSON.parse(text) : {};
+              const trimmed = text.trim();
+              if (!trimmed) return {};
+              try { return JSON.parse(trimmed); }
+              catch { throw new Error('Ungültige JSON-Antwort'); }
             } finally {
               clearTimeout(id);
             }
@@ -1578,25 +1584,30 @@
         }
 
         async ping(manual = false) {
-          if (this.state === 'BUSY') return;
+          if (this.state === 'BUSY' || this._pingInFlight) return;
           if (!manual && document.visibilityState !== 'visible') return;
+          this._pingInFlight = true;
           if (manual) this.setState('CHECKING', 'Prüfe Verbindung…');
+          const gen = this._stateGen;
 
           try {
-            this.device = await this.request('/api/getFirmwareVersion', { timeout: 1100 });
+            const dev = await this.request('/api/getFirmwareVersion', { timeout: 1100 });
+            if (this._stateGen !== gen || this.state === 'BUSY') return;
+            this.device = dev;
             this.setState('ONLINE');
           } catch (err) {
+            if (this._stateGen !== gen || this.state === 'BUSY') return;
             this.device = null;
             if (err.status === 401 && this.isBridgeOrigin()) {
               this.setState('LOCKED', 'PIN erforderlich');
               redirectToLanLogin();
               return;
             }
-            if (err.status === 502 && this.isBridgeOrigin()) {
+            if ((err.status === 502 || err.status === 504) && this.isBridgeOrigin()) {
               this.setState('PROXY_ONLY', 'Proxy läuft, Controller nicht im Web-Config-Modus');
               return;
             }
-            const isHttpsBlocked = location.protocol === 'https:' && this.baseUrl.startsWith('http://') && !this.isLocalhost();
+            const isHttpsBlocked = location.protocol === 'https:' && /^http:\/\//i.test(this.baseUrl) && !this.isLocalhost();
             if (isHttpsBlocked) {
               this.setState('BLOCKED', 'HTTPS blockiert http://192.168.7.1 – nutze den lokalen Proxy');
               return;
@@ -1604,13 +1615,18 @@
             if (this.isBridgeOrigin()) {
               try {
                 await this.request('/bridge/health', { timeout: 600 });
+                if (this._stateGen !== gen || this.state === 'BUSY') return;
                 this.setState('PROXY_ONLY', 'Proxy läuft, Controller nicht erreichbar');
                 return;
-              } catch {}
+              } catch {
+                if (this._stateGen !== gen || this.state === 'BUSY') return;
+              }
               this.setState('OFFLINE', 'Bridge (Start-Hub.cmd / gp2040-bridge.cmd) nicht gestartet');
               return;
             }
-            this.setState('OFFLINE', err.message || 'Nicht erreichbar');
+            this.setState('OFFLINE', err.name === 'AbortError' ? 'Zeitüberschreitung' : (err.message || 'Nicht erreichbar'));
+          } finally {
+            this._pingInFlight = false;
           }
         }
 
@@ -1856,6 +1872,7 @@
           tip = 'LAN-Sitzung abgelaufen oder abgemeldet. Bitte erneut mit Einmal-PIN anmelden.';
         } else if (state === 'ERROR') {
           dot.classList.add('err');
+          badge.classList.add('err');
           text = 'Fehler';
           tip = detail || 'Unbekannter Fehler.';
         }
@@ -1895,6 +1912,8 @@
           detectedBoardId = match.id;
           $('boardMismatchText').textContent = `Verbundener Controller meldet "${match.label}" (${match.id}), gewählt ist "${cfg.board}".`;
           $('boardMismatchBar').classList.add('show');
+        } else {
+          $('boardMismatchBar').classList.remove('show');
         }
       }
 
@@ -1919,7 +1938,7 @@
         a.href = URL.createObjectURL(blob);
         a.download = `gp2040_${board}_${stamp}.json`;
         a.click();
-        URL.revokeObjectURL(a.href);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
         appendLog('bridgeLog', `Backup gespeichert (${okCount}/${BACKUP_ENDPOINTS.length} Endpunkte).`, 'ok');
         showToast(`Backup gespeichert (${okCount} Bereiche)`);
         bridge.setState('ONLINE');
@@ -2228,7 +2247,7 @@
       });
 
       $('btnResetCfg').addEventListener('click', () => {
-        localStorage.removeItem(STORAGE_KEY);
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
         cfg = loadConfig();
         loadedEmbeds.clear();
         applyAppearance();
@@ -2477,10 +2496,17 @@
       });
 
       window.addEventListener('message', (ev) => {
+        const frames = Array.from(document.querySelectorAll('iframe.embed-frame'));
+        if (!frames.some((f) => f.contentWindow === ev.source)) return;
         const m = ev.data;
         if (!m || typeof m !== 'object') return;
         if (m.type === 'gp2040:target-changed' && m.target) {
           showToast(`Ziel gewechselt: ${m.target}`);
+          frames.forEach((f) => {
+            if (f.contentWindow !== ev.source) {
+              try { f.contentWindow?.postMessage({ type: 'gp2040:target-changed', target: m.target }, '*'); } catch {}
+            }
+          });
           bridge.ping(true);
         } else if (m.type === 'gp2040:open-tab' && typeof m.tab === 'string') {
           activateTab(m.tab);
@@ -2672,8 +2698,11 @@
           });
           const bRot = document.createElement('button'); bRot.className = 'btn'; bRot.textContent = 'Neuer PIN';
           bRot.addEventListener('click', async () => {
-            const rr = await fetch(`${bridge.baseUrl}/bridge/auth/rotate-pin`, { method: 'POST' });
-            if (rr.ok) { showToast('Neuer Einmal-PIN erzeugt'); openLanModal(); }
+            try {
+              const rr = await fetch(`${bridge.baseUrl}/bridge/auth/rotate-pin`, { method: 'POST' });
+              if (rr.ok) { showToast('Neuer Einmal-PIN erzeugt'); openLanModal(); }
+              else showToast(`PIN-Fehler (HTTP ${rr.status})`);
+            } catch (err) { showToast(`PIN-Fehler: ${err.message}`); }
           });
           pinBtns.append(bCopy, bRot);
           pinBox.append(pinLbl, pinVal, pinBtns);
@@ -2737,12 +2766,15 @@
                 bk.style.cssText = 'height:24px;padding:0 8px;font-size:11px;';
                 bk.textContent = 'Trennen';
                 bk.addEventListener('click', async () => {
-                  const kr = await fetch(`${bridge.baseUrl}/bridge/auth/revoke`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: s.id })
-                  });
-                  if (kr.ok) { showToast(`${s.ip} getrennt`); openLanModal(); }
+                  try {
+                    const kr = await fetch(`${bridge.baseUrl}/bridge/auth/revoke`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ id: s.id })
+                    });
+                    if (kr.ok) { showToast(`${s.ip} getrennt`); openLanModal(); }
+                    else showToast(`Fehler (HTTP ${kr.status})`);
+                  } catch (err) { showToast(`Fehler: ${err.message}`); }
                 });
                 r.append(left, bk);
                 sList.appendChild(r);
@@ -2760,8 +2792,11 @@
           const bRev = document.createElement('button'); bRev.className = 'btn danger'; bRev.textContent = 'Alle abmelden';
           bRev.disabled = !(d.session_count > 0);
           bRev.addEventListener('click', async () => {
-            const rr = await fetch(`${bridge.baseUrl}/bridge/auth/revoke-all`, { method: 'POST' });
-            if (rr.ok) { showToast('Alle LAN-Sitzungen beendet'); openLanModal(); }
+            try {
+              const rr = await fetch(`${bridge.baseUrl}/bridge/auth/revoke-all`, { method: 'POST' });
+              if (rr.ok) { showToast('Alle LAN-Sitzungen beendet'); openLanModal(); }
+              else showToast(`Fehler (HTTP ${rr.status})`);
+            } catch (err) { showToast(`Fehler: ${err.message}`); }
           });
           foot.append(info, bRev);
           body.appendChild(foot);

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include "gamepad.h"
+#include "hardware/gpio.h"
 #include "pico/time.h"
 
 namespace HardcodedMacros {
@@ -11,8 +12,13 @@ namespace HardcodedMacros {
 // ============================================================================
 // KONFIGURATION: TRIGGER & VERHALTEN
 // ============================================================================
-// Select (S1) dient als Bank-Wechsel-Taste (On-Release) UND als Modifier.
-// Combo 1 = Select + L1 | Combo 2 = Select + R1
+enum class BankSwitchMode : uint8_t {
+    SELECT      = 0, // Select (On-Release) = Bank-Wechsel, Select + L1/R1 = Combo 1/2
+    GPIO_PIN    = 1, // GPIO-Taster (On-Release) = Bank-Wechsel, Pin + L1/R1 = Combo 1/2
+    SLIDER_EDGE = 2, // GPIO-Slider (jede Flanke) = Bank-Wechsel, Select + L1/R1 = Combo 1/2
+    NONE        = 3, // Kein Bank-Wechsel, Select bleibt komplett unberuehrt
+};
+
 constexpr uint32_t BANK_SWITCH_MODIFIER    = GAMEPAD_MASK_S1; // Select / Share
 constexpr uint32_t COMBO_1_BUTTON          = GAMEPAD_MASK_L1; // L1
 constexpr uint32_t COMBO_2_BUTTON          = GAMEPAD_MASK_R1; // R1
@@ -20,10 +26,15 @@ constexpr uint32_t COMBO_2_BUTTON          = GAMEPAD_MASK_R1; // R1
 // Anzeigedauer des invertierten Wechselbanners in Zeile 0 (Millisekunden)
 constexpr uint32_t OLED_BANNER_DURATION_MS = 2000U;
 
-// Wird beim Patchen durch 03_apply_hardcoded_banks.py per Workflow-Option gesetzt.
+// Entprellzeit fuer GPIO_PIN / SLIDER_EDGE (identisch zu Patch 06)
+constexpr uint32_t BANK_SWITCH_DEBOUNCE_MS = 35U;
+
+// Werden beim Patchen durch 03_apply_hardcoded_banks.py per Workflow-Option gesetzt.
 // GP2040-CE System-Hotkeys (Start+Select+...) funktionieren weiterhin normal,
 // da gamepad->hotkey() VOR diesem Modul ausgefuehrt wird.
 constexpr bool SUPPRESS_SELECT_OUTPUT      = true;
+constexpr BankSwitchMode BANK_SWITCH_MODE  = BankSwitchMode::SELECT;
+constexpr int BANK_SWITCH_GPIO_PIN         = -1;
 
 // ============================================================================
 // DATENSTRUKTUREN (liegen komplett im Flash-ROM, 0 Bytes EEPROM!)
@@ -44,8 +55,8 @@ struct MacroBank {
     const char* name;
     const char* oledShortTag; // 8 Zeichen fuer Zeile 6, Spalte 13..20
     const char* oledBanner;   // 21 Zeichen fuer Vollbreiten-Banner Zeile 0 (invertiert)
-    MacroSequence combo1;     // Select + L1
-    MacroSequence combo2;     // Select + R1
+    MacroSequence combo1;     // Modifier + L1
+    MacroSequence combo2;     // Modifier + R1
 };
 
 // ============================================================================
@@ -146,15 +157,25 @@ struct RuntimeState {
     volatile bool bannerActive;
 
     // Nur Core 0
-    bool prevSelect;
+    bool prevMod;
     bool prevL1;
     bool prevR1;
-    bool selectConsumed;
+    bool modConsumed;
+
+    bool gpioInitialized;
+    bool gpioLastRawActive;
+    bool gpioDebouncedActive;
+    uint32_t gpioLastEdgeMs;
 
     bool isPlaying;
     const MacroSequence* activeSeq;
     size_t stepIndex;
     uint64_t stepStartUs;
+};
+
+struct GpioSample {
+    bool active;
+    bool changed;
 };
 
 template <typename T = void>
@@ -199,6 +220,53 @@ inline const char* getOledBanner() {
     return nullptr;
 }
 
+inline void advanceBank(RuntimeState& s, uint32_t curMs) {
+    const size_t bankIdx = static_cast<size_t>(s.currentBank % NUM_BANKS);
+    s.currentBank = static_cast<uint32_t>((bankIdx + 1U) % NUM_BANKS);
+    s.bannerUntilMs = curMs + OLED_BANNER_DURATION_MS;
+    s.bannerActive = true;
+}
+
+inline GpioSample pollGpio(RuntimeState& s, uint32_t curMs) {
+    if (BANK_SWITCH_GPIO_PIN < 0 || BANK_SWITCH_GPIO_PIN > 29) {
+        return { false, false };
+    }
+
+    const unsigned int pin = static_cast<unsigned int>(BANK_SWITCH_GPIO_PIN);
+    if (!s.gpioInitialized) {
+        gpio_init(pin);
+        gpio_set_dir(pin, GPIO_IN);
+        gpio_pull_up(pin);
+
+        const bool activeNow = !gpio_get(pin);
+        s.gpioInitialized = true;
+        s.gpioLastRawActive = activeNow;
+        s.gpioDebouncedActive = activeNow;
+        s.gpioLastEdgeMs = curMs;
+
+        // Beim Boot keinen falschen Bank-Wechsel ausloesen
+        if (activeNow && BANK_SWITCH_MODE == BankSwitchMode::GPIO_PIN) {
+            s.prevMod = true;
+            s.modConsumed = true;
+        }
+        return { activeNow, false };
+    }
+
+    const bool rawActive = !gpio_get(pin);
+    bool changed = false;
+    if (rawActive != s.gpioLastRawActive) {
+        s.gpioLastRawActive = rawActive;
+        s.gpioLastEdgeMs = curMs;
+    } else if ((curMs - s.gpioLastEdgeMs) >= BANK_SWITCH_DEBOUNCE_MS) {
+        if (rawActive != s.gpioDebouncedActive) {
+            s.gpioDebouncedActive = rawActive;
+            changed = true;
+        }
+    }
+
+    return { s.gpioDebouncedActive, changed };
+}
+
 inline void startSequence(const MacroSequence* seq, uint64_t nowUs) {
     if (seq == nullptr || seq->stepCount == 0) {
         return;
@@ -225,64 +293,93 @@ inline void process(Gamepad* gamepad) {
         s.bannerActive = false;
     }
 
-    const bool selectNow = (rawButtons & BANK_SWITCH_MODIFIER) != 0;
-    const bool l1Now     = (rawButtons & COMBO_1_BUTTON) != 0;
-    const bool r1Now     = (rawButtons & COMBO_2_BUTTON) != 0;
-    // Blockiert Bankwechsel auch bei D-Pad/Profilwechsel-Hotkeys (z. B. Start+Select+Richtung)
-    const bool otherNow  =
-        ((rawButtons & ~(BANK_SWITCH_MODIFIER | COMBO_1_BUTTON | COMBO_2_BUTTON)) != 0) ||
-        (gamepad->state.dpad != 0);
+    // GPIO-Pin nur bei GPIO_PIN oder SLIDER_EDGE abfragen
+    GpioSample gpio{ false, false };
+    if (BANK_SWITCH_MODE == BankSwitchMode::GPIO_PIN || BANK_SWITCH_MODE == BankSwitchMode::SLIDER_EDGE) {
+        gpio = pollGpio(s, curMs);
+    }
 
-    const bool selectPressed  = selectNow && !s.prevSelect;
-    const bool selectReleased = !selectNow && s.prevSelect;
-    const bool l1Pressed      = l1Now && !s.prevL1;
-    const bool r1Pressed      = r1Now && !s.prevR1;
+    // Slider-Modus: Jede stabile Flanke (HIGH <-> LOW) schaltet eine Bank weiter
+    if (BANK_SWITCH_MODE == BankSwitchMode::SLIDER_EDGE && gpio.changed) {
+        advanceBank(s, curMs);
+    }
+
+    bool modNow = false;
+    bool allowModReleaseSwitch = false;
+    bool usesSelectAsModifier = false;
+
+    if (BANK_SWITCH_MODE == BankSwitchMode::SELECT) {
+        modNow = (rawButtons & BANK_SWITCH_MODIFIER) != 0U;
+        allowModReleaseSwitch = true;
+        usesSelectAsModifier = true;
+    } else if (BANK_SWITCH_MODE == BankSwitchMode::GPIO_PIN) {
+        modNow = gpio.active;
+        allowModReleaseSwitch = true;
+        usesSelectAsModifier = false;
+    } else if (BANK_SWITCH_MODE == BankSwitchMode::SLIDER_EDGE) {
+        modNow = (rawButtons & BANK_SWITCH_MODIFIER) != 0U;
+        allowModReleaseSwitch = false;
+        usesSelectAsModifier = true;
+    }
+
+    const bool l1Now = (rawButtons & COMBO_1_BUTTON) != 0U;
+    const bool r1Now = (rawButtons & COMBO_2_BUTTON) != 0U;
+
+    // Bei Select als Modifier blockieren andere Tasten/D-Pad (z. B. Start+Select+Richtung) den Trigger.
+    // Bei dediziertem GPIO-Taster (z. B. Pin 3) darf auch waehrend Bewegung gewechselt werden.
+    const bool otherNow = usesSelectAsModifier && (
+        ((rawButtons & ~(BANK_SWITCH_MODIFIER | COMBO_1_BUTTON | COMBO_2_BUTTON)) != 0U) ||
+        (gamepad->state.dpad != 0U)
+    );
+
+    const bool modPressed  = modNow && !s.prevMod;
+    const bool modReleased = !modNow && s.prevMod;
+    const bool l1Pressed   = l1Now && !s.prevL1;
+    const bool r1Pressed   = r1Now && !s.prevR1;
 
     const size_t bankIdx = static_cast<size_t>(s.currentBank % NUM_BANKS);
 
-    // 1. Select gedrueckt: Bank-Wechsel vorbereiten oder gleichzeitigen Combo-Trigger erkennen
-    if (selectPressed) {
-        s.selectConsumed = false;
+    // 1. Modifier gedrueckt: Bank-Wechsel vorbereiten oder gleichzeitigen Combo-Trigger erkennen
+    if (modPressed) {
+        s.modConsumed = false;
         if (otherNow) {
-            s.selectConsumed = true;
+            s.modConsumed = true;
         } else if (!s.isPlaying && l1Now) {
-            s.selectConsumed = true;
+            s.modConsumed = true;
             startSequence(&BANKS[bankIdx].combo1, nowUs);
         } else if (!s.isPlaying && r1Now) {
-            s.selectConsumed = true;
+            s.modConsumed = true;
             startSequence(&BANKS[bankIdx].combo2, nowUs);
         }
     }
 
-    // 2. Waehrend Select gehalten wird: L1/R1 startet Combo; andere Tasten/D-Pad blockieren Bankwechsel
-    if (selectNow) {
+    // 2. Waehrend Modifier gehalten wird: L1/R1 startet Combo
+    if (modNow) {
         if (otherNow) {
-            s.selectConsumed = true;
+            s.modConsumed = true;
         } else if (!s.isPlaying && l1Pressed) {
-            s.selectConsumed = true;
+            s.modConsumed = true;
             startSequence(&BANKS[bankIdx].combo1, nowUs);
         } else if (!s.isPlaying && r1Pressed) {
-            s.selectConsumed = true;
+            s.modConsumed = true;
             startSequence(&BANKS[bankIdx].combo2, nowUs);
         }
     }
 
-    // 3. On-Release-Logik: Select ohne Combo/Hotkey losgelassen -> naechste Bank + 2s-Banner
-    if (selectReleased && !s.selectConsumed) {
-        s.currentBank = static_cast<uint32_t>((bankIdx + 1U) % NUM_BANKS);
-        s.bannerUntilMs = curMs + OLED_BANNER_DURATION_MS;
-        s.bannerActive = true;
+    // 3. On-Release-Logik: Modifier ohne Combo/Hotkey losgelassen -> naechste Bank + 2s-Banner
+    if (allowModReleaseSwitch && modReleased && !s.modConsumed) {
+        advanceBank(s, curMs);
     }
 
-    s.prevSelect = selectNow;
-    s.prevL1     = l1Now;
-    s.prevR1     = r1Now;
+    s.prevMod = modNow;
+    s.prevL1  = l1Now;
+    s.prevR1  = r1Now;
 
-    // 4. Trigger-Tasten unterdruecken, damit PS4 Share / L1 / R1 nicht ins Spiel leaken
-    if (SUPPRESS_SELECT_OUTPUT) {
+    // 4. Trigger-Tasten nur unterdruecken, wenn Select wirklich als Modifier aktiv ist
+    if (SUPPRESS_SELECT_OUTPUT && usesSelectAsModifier) {
         gamepad->state.buttons &= ~BANK_SWITCH_MODIFIER;
     }
-    if (selectNow) {
+    if (modNow) {
         gamepad->state.buttons &= ~(COMBO_1_BUTTON | COMBO_2_BUTTON);
     }
 

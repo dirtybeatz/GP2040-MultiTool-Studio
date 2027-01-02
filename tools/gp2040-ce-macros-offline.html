@@ -3869,8 +3869,7 @@
         toEl.value = usbState.timeoutMs;
       }
       const httpsWarn = document.getElementById('usb-https-warn');
-      const isLocalTarget = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(usbState.baseUrl);
-      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !usbState.useRelative && !isLocalTarget));
+      if (httpsWarn) httpsWarn.classList.toggle('hidden', !(usbState.env === 'https' && !usbState.useRelative && !isLoopbackHttpUrl(usbState.baseUrl)));
       saveUsbConfig();
     }
 

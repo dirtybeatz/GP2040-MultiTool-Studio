@@ -18,15 +18,15 @@ on:
         type: string
         default: "20"
       side_swap_trigger:
-        description: "Side-Swap-Trigger-Modus (ggf. an _build-core.yml anpassen)"
+        description: "Side-Swap-Trigger-Modus (erlaubt: GPIO_PIN, SLIDER_PIN, COMBO, HOTKEY)"
         required: false
         type: choice
         default: "GPIO_PIN"
         options:
           - "GPIO_PIN"
           - "SLIDER_PIN"
-          - "Toggle"
-          - "Slider"
+          - "COMBO"
+          - "HOTKEY"
       side_swap_oled_mode:
         description: "OLED-Anzeigemodus für Side-Swap"
         required: false

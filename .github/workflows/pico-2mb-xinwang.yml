@@ -1,10 +1,13 @@
 # Ablageort im Repo: .github/workflows/pico-2mb-xinwang.yml
-# Zielboard: Xinwang RP2040-USB (Rev. 20241020) — 2-MB-Pico-Target
-# Features:  GP2040-CE v0.7.12 | 16 Web-Makros | 3 Hardcoded Banks | OLED | Side-Swap GP21
-# Hinweis:   Das Pico-Target kompiliert standardmäßig für 2 MB Flash (PICO_FLASH_SIZE_BYTES = 2097152).
-#            EEPROM-Pruning ist auf das Backup gp2040ce_backup_20261231030515654.gp2040 abgestimmt.
+# Zielboard: Xinwang RP2040-USB2 (Rev. 20241020) — PicoFightingBoard-Target (2-MB-Layout)
+# Features:  16 Web-Makros | 3 Hardcoded Banks | OLED | Side-Swap GP21 | Pinout aus v0.8.0-Backup
+# Voraussetzung:
+#   - scripts/patch-xinwang-pfb-pins.py liegt im Repository (patcht configs/PicoFightingBoard/BoardConfig.h)
+#   - _build-core.yml unterstuetzt den optionalen pre_patch_command-Hook (laeuft vor Patch 01-07)
+# Hinweis:   PicoFightingBoard nutzt das 2-MB-RP2040-Layout (PICO_BOARD=pico, laeuft auch auf 4-MB-Flash).
+#            Pinbelegung stammt aus gp2040ce_backup_20270102022608203.gp2040 (inkl. GP04=Right, GP05=Left, GP14=Fn, GP21=NONE, GP22=A2).
 
-name: Build Pico 2MB (16 Macros + 3 Banks + OLED + Side-Swap GP21)
+name: Build PicoFightingBoard Xinwang 2MB (16 Macros + 3 Banks + OLED + Side-Swap GP21)
 
 on:
   workflow_dispatch:
@@ -21,6 +24,7 @@ on:
         default: "GPIO_PIN"
         options:
           - "GPIO_PIN"
+          - "SLIDER_PIN"
           - "Toggle"
           - "Slider"
       side_swap_oled_mode:
@@ -62,11 +66,14 @@ jobs:
     uses: ./.github/workflows/_build-core.yml
     with:
       # Target & Release
-      boards: "Pico"
-      release_prefix: "pico-2mb-xinwang-16m-gp21"
+      boards: "PicoFightingBoard"
+      release_prefix: "pico-2mb-xinwang-pfb-16m-gp21"
       create_release: ${{ inputs.create_release }}
       release_as_draft: ${{ inputs.release_as_draft }}
       release_tag: ${{ inputs.release_tag }}
+
+      # Pinbelegung aus v0.8.0-Backup VOR Patch 01-07 anwenden (wichtig fuer Patch 06 GP21-Guard & Patch 07)
+      pre_patch_command: "test -f scripts/patch-xinwang-pfb-pins.py || { echo '::error::scripts/patch-xinwang-pfb-pins.py fehlt im Repo!'; exit 1; }; python3 scripts/patch-xinwang-pfb-pins.py configs/PicoFightingBoard/BoardConfig.h && git diff -- configs/PicoFightingBoard/BoardConfig.h"
 
       # 16 Web-Makros über custom_patch_command (enable_8_macros muss false sein, um Kollisionen zu vermeiden)
       enable_8_macros: false

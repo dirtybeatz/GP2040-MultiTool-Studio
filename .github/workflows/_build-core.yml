@@ -125,6 +125,11 @@ on:
         required: false
         default: true
         type: boolean
+      pre_patch_command:
+        description: "Optional: Shell-Befehl VOR Patch 01-07 (z. B. BoardConfig.h Pinout patchen)"
+        required: false
+        default: ""
+        type: string
       custom_patch_command:
         required: false
         default: ""
@@ -220,6 +225,7 @@ jobs:
           PRUNE_ROTARY: ${{ inputs.prune_rotary }}
           PRUNE_BUZZER: ${{ inputs.prune_buzzer }}
           ENABLE_PATCH_07_DDI_GUSB: ${{ inputs.enable_patch_07_ddi_gusb }}
+          PRE_PATCH_COMMAND: ${{ inputs.pre_patch_command }}
           CUSTOM_PATCH_COMMAND: ${{ inputs.custom_patch_command }}
           PICO_SDK_TAG: ${{ inputs.pico_sdk_tag }}
           ARM_TOOLCHAIN_VERSION: ${{ inputs.arm_toolchain_version }}
@@ -283,6 +289,7 @@ jobs:
                   "arm_toolchain_version": str(prof.get("arm_toolchain_version", "13.2.rel1")).strip() or "13.2.rel1",
                   "eeprom_limit_bytes": str(prof.get("eeprom_limit_bytes", 32768)),
                   "extra_cmake_args": str(prof.get("extra_cmake_args", "")).strip(),
+                  "pre_patch_command": os.environ.get("PRE_PATCH_COMMAND", "").strip() or str(prof.get("pre_patch_command", "")).strip(),
                   "custom_patch_command": str(prof.get("custom_patch_command", "")).strip(),
                   "enable_8_macros": bool(patches.get("enable_8_macros", False)),
                   "max_macro_inputs": str(patches.get("max_macro_inputs", 20)),
@@ -326,6 +333,7 @@ jobs:
                   "arm_toolchain_version": os.environ.get("ARM_TOOLCHAIN_VERSION", "13.2.rel1").strip() or "13.2.rel1",
                   "eeprom_limit_bytes": os.environ.get("EEPROM_LIMIT_BYTES", "32768").strip() or "32768",
                   "extra_cmake_args": os.environ.get("EXTRA_CMAKE_ARGS", "").strip(),
+                  "pre_patch_command": os.environ.get("PRE_PATCH_COMMAND", "").strip(),
                   "custom_patch_command": os.environ.get("CUSTOM_PATCH_COMMAND", "").strip(),
                   "enable_8_macros": env_bool("ENABLE_8_MACROS", False),
                   "max_macro_inputs": os.environ.get("MAX_MACRO_INPUTS", "20").strip() or "20",
@@ -677,6 +685,20 @@ jobs:
             libusb-1.0-0-dev
           command -v cmake >/dev/null || sudo apt-get install -y --no-install-recommends cmake
           python3 -c "import google.protobuf; print('Protobuf OK:', google.protobuf.__version__)"
+
+      - name: "Pre-Patch-Hook ausfuehren (optional, vor Patch 01-07)"
+        if: ${{ fromJSON(needs.prepare-matrix.outputs.config).pre_patch_command != '' }}
+        shell: bash
+        env:
+          PRE_PATCH_COMMAND: ${{ fromJSON(needs.prepare-matrix.outputs.config).pre_patch_command }}
+        run: |
+          CMD="$PRE_PATCH_COMMAND"
+          if [ ! -d skripte ] && [ -d scripts ] && [[ "$CMD" == *"skripte/"* ]]; then
+            echo "::warning::Pfad 'skripte/' im Pre-Patch-Hook automatisch auf 'scripts/' umgeschrieben."
+            CMD="$(printf '%s' "$CMD" | sed 's|skripte/|scripts/|g')"
+          fi
+          echo "Fuehre aus: $CMD"
+          bash -euo pipefail -c "$CMD"
 
       - name: "Patch 01: 8 Web-UI-Makros (Firmware, Protobuf, Web-UI)"
         if: ${{ fromJSON(needs.prepare-matrix.outputs.config).enable_8_macros }}
@@ -1032,6 +1054,7 @@ jobs:
               f"| **Patch 05 – EEPROM-Pruning** | `{cfg['enable_patch_05']}` (Keyboard Host gepruned: `{cfg['prune_keyboard_host']}`) |",
               f"| **Patch 06 – P1/P2 Side-Swap** | {side_swap_info} |",
               f"| **Patch 07 – DDI + Gamepad USB Host** | `{cfg['enable_patch_07_ddi_gusb']}` (Board-Pin aus `BoardConfig.h`, statt Keyboard Host) |",
+              f"| **Pre-Patch-Hook** | `{cfg.get('pre_patch_command') or '-'}` |",
               f"| **Custom Patch-Hook** | `{cfg['custom_patch_command'] or '-'}` |",
               "",
               "Pruefsummen aller Firmware-Dateien liegen in `SHA256SUMS.txt`.",
